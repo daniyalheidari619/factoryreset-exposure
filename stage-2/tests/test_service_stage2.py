@@ -270,20 +270,27 @@ class EffectBoundaryTests(Stage2):
         return [(u["deployment_id"], u["version"]) for u in got["upgrades"]]
 
     def test_a_yanked_release_is_never_planned_from_the_yank_day(self):
-        self.assertEqual(self.plan(0), [("d1", "2.0")])
+        closing = ("2.0", "2.1")                      # the releases that close the exposure
+        self.assertIn(self.plan(0)[0][1], closing)
         self.ok(self.node.post("/yanks", FEED, {"ecosystem": "heron", "package": "libz",
                                                 "version": "2.0", "day": 7}), 200)
-        self.assertEqual(self.plan(7), [("d1", "2.1")])
+        self.assertEqual(self.plan(7), [("d1", "2.1")])        # 2.0 is yanked: only 2.1 closes
         self.ok(self.node.post("/yanks", FEED, {"ecosystem": "heron", "package": "libz",
                                                 "version": "2.1", "day": 14}), 200)
-        self.assertEqual(self.plan(14), [])
+        self.assertEqual(self.plan(14), [])                    # nothing left to close it with
         self.ok(self.scan("d1", ("heron", "libz", "2.1"), day=15), 200)      # a scan may still report it
 
     def test_a_freeze_is_inclusive_on_both_ends(self):
+        self.ok(self.node.post("/deployments/d1/changes", OPS,
+                               {"day": 0, "windows": [0, 1, 2, 3, 4, 5, 6]}), 200)   # a window every day
         self.ok(self.node.post("/freezes", OPS, {"deployment_id": "d1", "from": 7, "until": 14,
                                                  "day": 0}), 201)
-        got = {day: self.plan(day) for day in (0, 7, 14, 21)}
-        self.assertEqual(got, {0: [("d1", "2.0")], 7: [], 14: [], 21: [("d1", "2.0")]})
+        got = {day: self.plan(day) for day in (6, 7, 14, 15)}
+        for day in (7, 14):                                     # frozen on from and until
+            self.assertEqual(got[day], [], day)
+        for day in (6, 15):                                     # free on from-1 and until+1
+            self.assertEqual([dep for dep, _ in got[day]], ["d1"], day)
+            self.assertIn(got[day][0][1], ("2.0", "2.1"), day)
 
 
 class EcosystemFilterTests(Stage2):

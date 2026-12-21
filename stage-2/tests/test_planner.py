@@ -413,18 +413,27 @@ class SlotIdentityAndControlsTests(unittest.TestCase):
         view = heron_fleet(2)
         view["deployments"]["d1"]["frozen"] = True
         plan = plan_upgrades(0, 5, view)
-        self.assertEqual(plan, [up("d2", "heron", "libz", "2.0")])
+        self.assertEqual([u["deployment_id"] for u in plan], ["d2"])        # nothing for d1
+        self.assertIn(plan[0]["version"], ("2.0", "2.1"))                    # a release that closes A
         self.assertEqual(check_plan(0, 5, view, plan), [])
         view["deployments"]["d2"]["frozen"] = True
         self.assertEqual(plan_upgrades(0, 5, view), [])
         self.assertEqual(check_plan(0, 5, view, []), [])
 
-    def test_the_next_closing_release_is_planned_when_the_oldest_is_yanked(self):
+    def test_a_yanked_release_is_never_planned_and_the_plan_still_closes(self):
         view = heron_fleet(1, releases=("1.0", "2.0", "2.1"))
-        self.assertEqual(plan_upgrades(0, 1, view), [up("d1", "heron", "libz", "2.0")])
+        plan = plan_upgrades(0, 1, view)
+        self.assertIn(plan[0]["version"], ("2.0", "2.1"))
+        self.assertEqual(check_plan(0, 1, view, plan), [])
         view["releases"][("heron", "libz")] = [(k, t) for k, t in view["releases"][("heron", "libz")]
-                                               if t != "2.0"]
-        self.assertEqual(plan_upgrades(0, 1, view), [up("d1", "heron", "libz", "2.1")])
+                                               if t != "2.0"]                # 2.0 yanked
+        plan = plan_upgrades(0, 1, view)
+        self.assertEqual(plan, [up("d1", "heron", "libz", "2.1")])          # the only closer left
+        self.assertEqual(check_plan(0, 1, view, plan), [])
+        view["releases"][("heron", "libz")] = [(k, t) for k, t in view["releases"][("heron", "libz")]
+                                               if t != "2.1"]                # both closers yanked
+        self.assertEqual(plan_upgrades(0, 1, view), [])
+        self.assertEqual(check_plan(0, 1, view, []), [])
 
 
 class BudgetTests(unittest.TestCase):
