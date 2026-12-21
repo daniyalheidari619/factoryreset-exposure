@@ -32,7 +32,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 ## Open requests
 - builder: WI-2.4 sha (tag s2-baseline)
 - designer: idle until H5s2 verdict
-- co-lead: H6s2 (builder, after WI-2.7) screen vs 232ed4e
+- co-lead: H6s2 9229b98 screen vs 232ed4e (miss ends the loop)
 - builder: review designer's route seam 7376281
 - verifier: T20-T25 probes + coverage-s2.md update; final stage-2 gate on the final main (after WI-2.6 + hypothesis loop) on the WI-2.4 sha (plans, stage-1 import, R1-R39, kill -9, xfer, refusal replay, load, network none, harness)
 - verifier: run/verify/coverage-s2.md created (all PLANNED); stage-2 probes per WI as they land (stage-1 closeout R5 tiers / R15 nested / R7 --network none: PASS read-only on s1-final, probe_closeout.py; no stage-1 gaps)
