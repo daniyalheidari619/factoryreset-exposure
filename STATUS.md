@@ -16,15 +16,16 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI | Owner | Files | Reqs | State |
 |---|---|---|---|---|
 | WI-2.0 copy s1-final -> stage-2/ | builder | stage-2/ | - | DONE 1ddc2b4 (byte-identical to s1-final stage-1) |
-| WI-2.1 versions.py + domain ranges | designer | exposure/{versions,domain}.py, tests/test_versions.py | T5,T6,T8-T11 | handed over (#6, after WI-2.0 sha) |
+| WI-2.1 versions.py + domain ranges | designer | exposure/{versions,domain}.py, tests/test_versions.py | T5,T6,T8-T11 | c6c40d2; verifier checking |
 | WI-2.2 service changes | builder | api/store/validation/journal/transfer | T0-T4,T6,T7,T13-T15 | handed over (#5) |
-| WI-2.3 dashboard | designer | exposure/dashboard.py (+1 route line) | T16 | after WI-2.1 |
-| WI-2.4 T17 baseline planner + check_plan slots | builder | planner.py, tests/plan_rules.py | T12,T17 | after WI-2.2 |
+| WI-2.3 dashboard | designer | exposure/dashboard.py (+1 route line) | T16 | handed over (#8) |
+| WI-2.4 T17 baseline planner + check_plan slots | builder | planner.py, tests/plan_rules.py | T12,T17 | handed over (#7), right after WI-2.2 tests are green |
 | WI-2.5 measure world_2 | designer | outside repo run/measure | T18 | after WI-2.3 |
 
 ## Open requests
 - builder: WI-2.2 sha
-- designer: WI-2.1 sha
+- designer: WI-2.3 dashboard sha
+- verifier: WI-2.1 review at c6c40d2 (in-process)
 - auditor: coverage check of s2-plan.md
 - verifier: run/verify/coverage-s2.md created (all PLANNED); stage-2 probes per WI as they land (stage-1 closeout R5 tiers / R15 nested / R7 --network none: PASS read-only on s1-final, probe_closeout.py; no stage-1 gaps)
 
