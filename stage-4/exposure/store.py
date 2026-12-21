@@ -27,6 +27,7 @@ from .history import (ADVISORY, CHANGES, CLOSED, CRITICALITY, DAY, LAST_SCAN, NA
 
 INFINITY = float("inf")
 MAX_DERIVED = 2000      # derived trackers kept for `known` reads
+ATTEMPT_DAYS = 14       # how far back the planner looks at what was planned
 
 
 def _text_of(done):
@@ -671,6 +672,23 @@ class Store:  # pylint: disable=too-many-instance-attributes,too-many-public-met
         self._cache[key] = answer
         return answer
 
+    def recent_attempts(self, day):
+        """The upgrades planned on the last `ATTEMPT_DAYS` days, per deployment, as
+        [(plan day, package name, version key, taken)]: `taken` when the deployment now runs that
+        version or a newer one, as far as its scans say. A planned upgrade the team failed to
+        carry out, or whose scan is late, is not taken; the planner uses that to guess whether
+        another try is worth a slot."""
+        found = {}
+        for planned_day in range(max(0, day - ATTEMPT_DAYS), day):
+            plan = self.plans.get(planned_day)
+            for upgrade in plan["upgrades"] if plan else ():
+                name = (upgrade["ecosystem"], upgrade["package"])
+                key = vkey(name[0], upgrade["version"])
+                running = self.deployments[upgrade["deployment_id"]]["packages"].get(name)
+                found.setdefault(upgrade["deployment_id"], []).append(
+                    (planned_day, name, key, running is None or running[0] >= key))
+        return found
+
     def planner_view(self, day):
         """What the planner may read on plan day `day` (the contract of `planner.plan_upgrades`):
         the exposures open now, those accepted on `day` left off."""
@@ -682,8 +700,9 @@ class Store:  # pylint: disable=too-many-instance-attributes,too-many-public-met
                                       "fix_by": self.fix_by(record, day)})
         exposures.sort(key=lambda e: (e["deployment_id"], e["advisory_id"]))
         return SimpleNamespace(
+            attempts=self.recent_attempts(day),
             deployments={i: {"criticality": d["criticality"], "windows": set(d["windows"]),
-                             "frozen": self.frozen_on(i, day),
+                             "team": d["team_id"], "frozen": self.frozen_on(i, day),
                              "packages": {name: running[0]
                                           for name, running in d["packages"].items()}}
                          for i, d in self.deployments.items()},

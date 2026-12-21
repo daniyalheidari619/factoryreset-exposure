@@ -457,6 +457,31 @@ class RetryTests(Stage4):
                                    {"day": 4, "severity": 1}, "s1"), stale)       # a refusal replays
 
 
+class PlannerViewTests(Stage4):
+    """What the planner is told of recent plans (H4s4): internal, never in a response."""
+
+    def test_attempts_are_the_recent_plans_upgrades_and_whether_a_scan_has_shown_them(self):
+        self.libz_released()
+        self.scan(0, LIBZ)
+        plan = self.ok(self.node.post("/plans", OPS, {"day": 3, "slots": 5}), 201)["plan"]
+        self.assertEqual([(u["deployment_id"], u["version"]) for u in plan["upgrades"]],
+                         [("d1", "1.2.0")])
+        store = self.node.service.store
+        name, key = ("plain", "libz"), store.releases[("plain", "libz")][-1][0]
+        self.assertEqual(store.recent_attempts(5), {"d1": [(3, name, key, False)]})
+        self.assertEqual(store.recent_attempts(3), {})                    # not before the plan
+        self.assertEqual(store.recent_attempts(18), {})                   # not after 14 days
+        self.assertEqual(store.recent_attempts(17), {"d1": [(3, name, key, False)]})
+        self.scan(4, SAFE)                                                 # the scan shows it
+        self.assertEqual(store.recent_attempts(5), {"d1": [(3, name, key, True)]})
+        view = store.planner_view(5)
+        self.assertEqual(view.attempts, {"d1": [(3, name, key, True)]})
+        self.assertEqual(view.deployments["d1"]["team"], "t1")
+        for text in (json.dumps(self.ok(self.node.call("GET", "/deployments/d1", OPS), 200)),
+                     json.dumps(self.ok(self.node.post("/plans", OPS, {"day": 6, "slots": 1}), 201))):
+            self.assertNotIn("attempt", text)                              # never in a response
+
+
 class RoundTripTests(Stage4):
     def play(self):
         self.libz_released()

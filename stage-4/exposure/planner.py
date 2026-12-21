@@ -53,6 +53,17 @@ from .domain import inside, weight
 
 PLAIN = "plain"
 DEADLINE_BOOST = 2    # a closure that beats the deadline counts this many times
+# How likely an upgrade is to take effect, as measured by playing world_4 quarters (seed 7,
+# standard and interrupted, none of the seeds a hypothesis is measured on): a planned upgrade
+# nothing was planned for lately took effect 89.5 % (standard) and 84.7 % (interrupted) of the
+# time; the same package planned again within 14 days with no scan since took effect 42.9 % and
+# 71.2 % (56.5 % together); and for a team most of whose last upgrades did not show in a scan,
+# 32 % (interrupted) and 62 % (standard, a false alarm), 37 % together, against about 75 %
+# for the others. The constants round those figures; they are not tuned on a measured seed.
+P_FRESH = 90          # percent: an upgrade nothing was planned for lately takes effect
+P_RETRY = 55          # percent: a package planned in the last days and not seen upgraded since
+TEAM_CUT = 40         # percent of that, for a team whose last plan's upgrades mostly did not show
+TEAM_MIN, TEAM_SHARE = 3, 80    # a team is cut when >= 3 of its last upgrades and >= 80 % not taken
 SET_LIMIT = 6         # closing sets of one pair weighed against each other
 
 
@@ -581,6 +592,11 @@ class _Plan:
         self.has_requires = requires_of is not None
         self.requires_of = requires_of or (lambda _package, _version: ())
 
+        self.attempts = (view.get("attempts") if isinstance(view, Mapping)
+                         else getattr(view, "attempts", None)) or {}
+        self.cut_teams = self._cut_teams()
+        self.success_memo = {}
+
         self.keys_of = {}
         self.spans_cache = {}
         self.pairs = {}              # name -> {deployment id -> (items, first release index)}
@@ -649,6 +665,33 @@ class _Plan:
                 self.related.setdefault(target, set()).add(name)
 
 
+    def _cut_teams(self):
+        """The teams most of whose upgrades, on the last day anything was planned, did not show
+        in a scan since: down for the days, most likely, so a slot spent on them is lost."""
+        last = max((attempt[0] for tried in self.attempts.values() for attempt in tried),
+                   default=None)
+        planned, missing = {}, {}
+        for dep_id, tried in self.attempts.items():
+            team = self.deployments.get(dep_id, {}).get("team")
+            for planned_day, _, _, taken in tried:
+                if planned_day == last and team is not None:
+                    planned[team] = planned.get(team, 0) + 1
+                    missing[team] = missing.get(team, 0) + (not taken)
+        return {team for team, count in planned.items()
+                if count >= TEAM_MIN and missing[team] * 100 >= TEAM_SHARE * count}
+
+    def _success(self, dep_id, name):
+        """The percent chance an upgrade of this package on this deployment takes effect."""
+        found = self.success_memo.get((dep_id, name))
+        if found is None:
+            found = P_FRESH
+            if any(attempt[1] == name and not attempt[3] for attempt in self.attempts.get(dep_id, ())):
+                found = P_RETRY
+            if self.deployments[dep_id].get("team") in self.cut_teams:
+                found = found * TEAM_CUT // 100
+            self.success_memo[(dep_id, name)] = found
+        return found
+
     def _gather(self, day):
         """The open exposures the plan may close, per package and deployment."""
         weekday = day % 7
@@ -699,6 +742,7 @@ class _Plan:
                            advisory["exploited_day"], exposure["fix_by"], day)
             if day <= exposure["fix_by"] < day + ahead:
                 value *= DEADLINE_BOOST   # not overdue yet, but it will be before the next window
+            value *= self._success(dep_id, name)
             members = self.pairs.setdefault(name, {})
             if dep_id not in members:
                 members[dep_id] = ([], bisect_right(keys, running))
