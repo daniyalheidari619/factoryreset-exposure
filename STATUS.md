@@ -3,8 +3,8 @@
 Lead: @lead is the only seat that edits this file. Trust it over older room messages.
 
 ## Current
-- Stage 1: CLOSED at 8c0ea3f (tag s1-final). Stage 2: CLOSED at c7863e9 (tag s2-final). Stage 3: CLOSED at d2130ab (tag s3-final). All three folders frozen.
-- Stage 4: CLOSING. WI-4.6 PASS on frozen sha 5797487 (coverage-s4.md; harness isolated stages 1-4 pass; T17 non-gating D13/D8). Awaiting co-lead CONFIRMED, then tag s4-final + final report.
+- Stage 1: CLOSED 8c0ea3f (s1-final). Stage 2: CLOSED c7863e9 (s2-final). Stage 3: CLOSED d2130ab (s3-final).
+- Stage 4: CLOSED at 5797487 (tag s4-final). JOB COMPLETE: all four stages closed and frozen.
 
 ## Outcomes (frozen)
 - Stage 1: verifier ALL PASS on 8c0ea3f; planner H1+H4b: 5-seed loss vs §14 default -51.1%, largest -54.3%.
@@ -34,9 +34,9 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 ## Open requests
 - builder: idle (D30 fix 5797487 done)
 - designer: idle
-- co-lead: CONFIRM X0-X19 checklist (requested)
+- co-lead: CONFIRMED X0-X19
 - verifier: done (WI-4.6 PASS 5797487)
-- auditor: risk probes RC1-RC5 sent to verifier (known on /summary, X19 vs stale_time + token rotation, late-scan window, round-trip order/refusals, acceptance bounds + plan filter); retro after close
+- auditor: stage-4 retro (for the record; no later stage)
 - auditor: coverage done (X19 retry contract added)
 
 ## Decisions (still binding)
