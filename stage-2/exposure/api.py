@@ -12,7 +12,7 @@ import threading
 from collections import namedtuple
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import planner, transfer, validation
+from . import dashboard, planner, transfer, validation
 from .journal import Journal
 from .store import Store, vkey
 
@@ -20,6 +20,7 @@ Route = namedtuple("Route", "method pattern name roles target parse")
 
 ROUTES = [Route(m, re.compile(p), n, r, t, f) for m, p, n, r, t, f in [
     ("GET", "/health", "health", None, None, None),
+    ("GET", "/dashboard", "get_dashboard", None, None, None),
     ("POST", "/_test/reset", "reset", None, None, None),
     ("GET", "/_test/export", "export", None, None, None),
     ("POST", "/_test/import", "import_state", None, None, None),
@@ -139,6 +140,9 @@ class Service:
 
     def _health(self, *_):
         return 200, {"status": "ok"}
+
+    def _get_dashboard(self, *_):
+        return 200, dashboard.page()
 
     def _reset(self, _route, _args, _url, _headers, raw):
         return self._replace(Store.from_reset(validation.parse_reset(validation.parse_json(raw))))

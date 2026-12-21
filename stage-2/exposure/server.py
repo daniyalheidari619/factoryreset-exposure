@@ -35,7 +35,10 @@ class Handler(BaseHTTPRequestHandler):
         if body is None:
             self.send_header("Content-Length", "0")
         else:
-            self.send_header("Content-Type", "application/json")
+            content_type = "application/json"
+            if self.command == "GET" and self.path.partition("?")[0] == "/dashboard":
+                content_type = "text/html; charset=utf-8"
+            self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         if body is not None:
