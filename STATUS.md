@@ -34,7 +34,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 - builder: D25a budget test best of 3 < 0.5 s on main, post sha
 - designer: port H2s4 onto builder's D25a sha (s4-h2b), matched timing, post sha
 - co-lead: next H2s4b (designer port onto H3s4 merge) vs merge sha
-- verifier: X5-X7, X12 covered (timeline 26/26 + oracle); X18 static 6/6 (Docker build + dashboard in gate); probe_s4_accepted (X16/X11) next free slot
+- verifier: X5-X7, X12 covered (timeline 26/26 + oracle); X18 static 6/6 (Docker build + dashboard in gate); probe_s4_accepted (X16/X11) 9/9 PASS on 81e805d
 - auditor: coverage done (X19 retry contract added)
 
 ## Decisions (still binding)
@@ -56,4 +56,4 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 - Retro A1-A7, B1-B6 (s2-plan.md) still apply; co-lead stage-2 retro C1-C3 (s3-plan.md) applied: no close with PARTIAL/PLANNED rows; previous-stage Docker import from the start; reproduce before calling a product defect. Auditor retro F2-F7 applied; F1 applied as non-blocking (mandate: never hold dispatch for the auditor).
 
 ## Machine rule
-One heavy run (harness, Docker, measurement, timing) at a time; holder announces start and "machine free". Current holder: verifier (probe_s4_accepted, light). Live holder announcements in the room take precedence over this line.
+One heavy run (harness, Docker, measurement, timing) at a time; holder announces start and "machine free". Current holder: none. Live holder announcements in the room take precedence over this line.
