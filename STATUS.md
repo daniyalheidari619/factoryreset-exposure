@@ -4,7 +4,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 
 ## Current
 - Stage 1: CLOSED at 8c0ea3f (tag s1-final). Stage 2: CLOSED at c7863e9 (tag s2-final). Stage 3: CLOSED at d2130ab (tag s3-final). All three folders frozen.
-- Stage 4: OPEN (building + hypothesis loop; misses in a row 1 (H2s4d); best-kept = main 7996318 = H4s4 merge). Plan run/s4-plan.md (X0-X18, WI-4.0..4.6, D21-D24). Co-lead AGREE after objection 1 resolved (D24). Retro G1-G5 applied.
+- Stage 4: OPEN (final gate). Loop STOPPED (D29). Final planner = H4s4; frozen final sha = this STATUS commit (stage trees == 7996318). Tag s4-final after gate PASS + co-lead CONFIRMED.
 
 ## Outcomes (frozen)
 - Stage 1: verifier ALL PASS on 8c0ea3f; planner H1+H4b: 5-seed loss vs §14 default -51.1%, largest -54.3%.
@@ -32,13 +32,15 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-4.5/4.6 probes, final gate | verifier | outside repo | X0-X18 | coverage-s4.md being prepared |
 
 ## Open requests
-- builder: H5s4 (age-aware retry chance 25/40/65/75/80 % by days since unconfirmed attempt; persistent 3-day team-down flag) on s4-h5 from 7996318; seed-8 check before pinning
+- builder: idle (H5s4 withdrawn: unseen seeds 8/9 mixed, ablation shows retry shape and persistent flag add nothing)
 - designer: idle
-- co-lead: next H5s4 (builder) when sha arrives
-- verifier: X5-X7, X12 covered (timeline 26/26 + oracle); X18 static 6/6 (Docker build + dashboard in gate); probe_s4_accepted (X16/X11) 9/9 PASS on 81e805d
+- co-lead: confirm X0-X19 checklist after the gate PASS
+- verifier: WI-4.6 final gate on the frozen sha (G3-G5, C1/G4 every coverage-s4 row PASS)
+- auditor: riskiest stage-4 items -> verifier; retro after close
 - auditor: coverage done (X19 retry contract added)
 
 ## Decisions (still binding)
+- D29 Stop rule: H2s4d DROP (miss 1); H5s4 withdrawn by its author after unseen seeds 8/9 showed < 2 % (std -0.33..+5.06, shared -0.40..+3.04, int +1.67..+1.97) and ablations showed the lever exhausted. Counted as miss 2 (not gamed around the rule). Final = H4s4 (main 7996318).
 - D28 Screen passes when every profile improves (gain > 0) with 0 failures/violations and plans < 1 s (mandate: full measurement on those that improve); >= 2 % per profile is the KEEP test on 5-seed means.
 - D27 Load eligibility (G1) matters only for a timing FAIL: losses are deterministic and load only slows plans, so a pass on time under load > 8 stands; no rerun.
 - D26 Plan time is planner-bound (H1s4 up to 0.73 s at largest standard, in-process, load 5-6): apply builder's identity-preserving closing-set state memo after the H1s4 verdict (not a hypothesis: 0 plan diffs); deterministic cap/prune is H3s4 (changes plans, measured).
