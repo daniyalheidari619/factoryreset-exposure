@@ -30,12 +30,13 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-3.6 final gate (independent) | verifier | outside repo | V0-V13, W1-W9 | FAIL d2130ab on one item: V12 shared seed 5 POST /plans 1.03 s (> 1 s); all else PASS; W7 corpus + RA5 not run -> re-gate must include them + RB1-RB5 |
 
 ## Open requests
-- builder: reproduce the shared seed 5 /plans 1.03 s (in-process + Docker, 20 repeats); if real (> ~0.5 s), deterministic fix on s3-fix from d2130ab (planner.py + tests); holds the machine
-- verifier: RB1-RB5 62/62 PASS on d2130ab (probe_aud5.py); prepare W7 corpus + RA5 scripts (no runs); re-gate after builder (new sha -> full gate per F4)
+- builder: idle (s3-fix c7ba9bf memo variant, identical plans, no gain: not merged)
+- verifier: re-gate on d2130ab (holds machine): measure3 5 seeds x 3 profiles alone + W7/RA5 per profile, quiet host (1-min load < 4, recorded); RB1-RB5 already 62/62 PASS
 - co-lead: confirm V0-V13 + W1-W9 checklist after the re-gate PASS
 - auditor: retro after close; designer: idle
 
 ## Decisions (still binding)
+- D20 Gate stays on d2130ab: builder could not reproduce the 1.03 s (CPU worst 0.29 s; Docker 2 CPU max 0.209 s x20; host load 20-24 from an unrelated render). Timing gates run on a quiet host (8 cores, 1-min load < 4, recorded); a re-run on a quiet host is the verdict; the loaded 1.03 s run stays on record next to it.
 - D19 Stop rule reached (H2s3 DROP on time, H3s3 DROP on standard +2.93 %); a time-gate DROP counts as a miss (recorded at the time as miss 1). H4s3 (fast H2s3) was not measured. Final planner = H1s3. The frozen final sha is the STATUS commit naming it; its stage-1/2/3 trees equal e316143's; later STATUS-only commits do not touch stage folders and do not reopen the gate.
 - D18 Measurement tools must be built in this room (D0): co-lead's H1s3 numbers came from a practice-run script (rehearsal-3-measure-s3/measure3.py) and are not evidence; H1s3 is re-measured with the designer's run/measure/measure3.py. The baseline times out even at 10 s, so D17's extended timeout is not enough: the baseline is made fast with identical plans (WI-3.7, builder) so it can be measured.
 - D17 s3-baseline exceeds 1 s on world_3 /plans (co-lead reproduced 6 timeouts, seeds 1-2 all profiles). Baseline loss is a property of the policy, not of time, so it is measured with an extended diagnostic request timeout; candidates are still held to 1 s. The baseline speed fix is needed only if the baseline stays the final planner; if a hypothesis is KEPT, main's planner is replaced and the fix is dropped.
