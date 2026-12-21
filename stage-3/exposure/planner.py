@@ -332,6 +332,7 @@ def plan_upgrades(day, slots, view):
     stamp = {}                  # deployment id -> upgrades planned there so far
     allowed_cache = {}          # (deployment, package, advisory, stamp) -> allowed releases
     incoming_cache = {}         # (deployment, package, stamp) -> interval required of it
+    same_search = {}            # (deployment, package, stamp, closing releases) -> a budget no set fits
     no_set = {}                 # (deployment, advisory) -> (stamp, a budget no closing set fits)
     requirements = _Requirements(deployments, releases_by_package, requires_of, used_slots)
 
@@ -494,9 +495,20 @@ def plan_upgrades(day, slots, view):
                     name[0] != PLAIN and (name[0], name[1], release[0]) in used_slots))
                 for release in releases_by_package.get(name, ()))
         else:
+            # Advisories on one package that leave it the same closing releases share a search.
+            running = deployment["packages"][name]
+            closing = frozenset(
+                release[0] for release in releases_by_package.get(name, ())
+                if release[0] > running and not inside(release[0], advisory["ranges"]))
+            same = (deployment_id, name, stamp.get(deployment_id, 0), closing)
+            tried = same_search.get(same)
+            if tried is not None and remaining <= tried:
+                return []
             possible = bool(requirements.choice(
                 deployment["packages"], planned, name, advisory["ranges"]
             ).solutions(remaining, 1, lambda _package, version: version))
+            if not possible:
+                same_search[same] = remaining
         if possible:
             solutions = deps.closing_sets(
                 deployment["packages"], name, advisory["ranges"], releases_by_package,
