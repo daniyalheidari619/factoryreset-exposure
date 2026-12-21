@@ -11,6 +11,7 @@ Callers are named by a string: "ops", "feed", "scanner" or "team:<team_id>".
 """
 
 import bisect
+import json
 from functools import lru_cache
 from types import SimpleNamespace
 
@@ -46,6 +47,7 @@ class Store:  # pylint: disable=too-many-instance-attributes,too-many-public-met
         self.plans = {}                 # day -> plan
         self.change_log = []
         self.keys = {}                  # (caller, Idempotency-Key) -> completed request
+        self._key_text = {}             # the same, as the JSON text an export holds
         self._summary = (None, None)    # (changes, answer)
 
     # ---- building ---------------------------------------------------------------------
@@ -127,6 +129,7 @@ class Store:  # pylint: disable=too-many-instance-attributes,too-many-public-met
         done = entry.get("done")
         if done:
             self.keys[(done["caller"], done["key"])] = done
+            self._key_text[(done["caller"], done["key"])] = json.dumps(done, separators=(",", ":"))
         self.changes += 1
 
     def _apply_none(self, entry):
@@ -247,6 +250,14 @@ class Store:  # pylint: disable=too-many-instance-attributes,too-many-public-met
                 "severity": advisory["severity"], "likelihood": advisory["likelihood"],
                 "published_day": advisory["published_day"],
                 "exploited_day": advisory["exploited_day"]}
+
+    def key_texts(self):
+        """The completed requests as JSON texts, in the order of `to_doc`'s "keys"."""
+        for name, done in self.keys.items():
+            text = self._key_text.get(name)
+            if text is None:
+                text = self._key_text[name] = json.dumps(done, separators=(",", ":"))
+            yield text
 
     def exposure_doc(self, dep_id, advisory_id, exposure):
         """An exposure (spec §9)."""

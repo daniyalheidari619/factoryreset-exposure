@@ -26,14 +26,21 @@ def _canonical(state, sort_keys):
 
 
 def _mac(canonical):
-    return hmac.new(KEY, canonical.encode("ascii"), hashlib.sha256).hexdigest()
+    return hmac.new(KEY, canonical, hashlib.sha256).hexdigest()
 
 
 def dump(store):
-    """The export document of `store`, as bytes."""
-    canonical = _canonical(store.to_doc(), False)
-    return ('{"format":"%s","mac":"%s","state":%s}' % (FORMAT, _mac(canonical), canonical)
-            ).encode("ascii")
+    """The export document of `store`, as bytes.
+
+    The completed requests, most of an export, are kept as JSON text when they are made; the
+    rest of the state is serialized here. The bytes are those of `json.dumps` of `to_doc()`.
+    """
+    doc = store.to_doc()
+    del doc["keys"]                         # the last field of the document
+    head = json.dumps(doc, separators=(",", ":"))
+    canonical = (head[:-1] + ',"keys":[' + ",".join(store.key_texts()) + "]}").encode("ascii")
+    return b"".join((('{"format":"%s","mac":"%s","state":' % (FORMAT, _mac(canonical))
+                      ).encode("ascii"), canonical, b"}"))
 
 
 # The field order of the stage-1 service's answers: an export holds them key-sorted, and a
@@ -100,7 +107,7 @@ def load(raw):
             or not isinstance(document["mac"], str):
         raise validation.Invalid("not an export of this service")
     stage_1 = document["format"] == FORMAT_STAGE_1
-    expected = _mac(_canonical(document["state"], stage_1))
+    expected = _mac(_canonical(document["state"], stage_1).encode("ascii"))
     if not hmac.compare_digest(document["mac"].encode("utf-8"), expected.encode("ascii")):
         raise validation.Invalid("the document was not produced by this service")
     try:
