@@ -4,7 +4,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 
 ## Current
 - Stage 1: CLOSED at 8c0ea3f (tag s1-final). stage-1/ is frozen.
-- Stage 2: OPEN (building). Plan: band-work/run/s2-plan.md (T0-T19). Stages 3-4: specs not opened.
+- Stage 2: OPEN (building). Plan: band-work/run/s2-plan.md (T0-T25; T20-T25 auditor, run/s2-amendments.md). Stages 3-4: specs not opened.
 
 ## Outcomes (frozen)
 - Stage 1: verifier ALL PASS on 8c0ea3f (unit 70, HTTP 117/117, kill -9, 50 in flight worst 0.106 s,
@@ -27,7 +27,6 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 - designer: WI-2.5 measure2.py
 - builder: review designer's route seam 7376281
 - verifier: dashboard check at 7376281; then full stage-2 gate on the WI-2.4 sha (plans, stage-1 import, R1-R39, kill -9, xfer, refusal replay, load, network none, harness)
-- auditor: coverage check of s2-plan.md
 - verifier: run/verify/coverage-s2.md created (all PLANNED); stage-2 probes per WI as they land (stage-1 closeout R5 tiers / R15 nested / R7 --network none: PASS read-only on s1-final, probe_closeout.py; no stage-1 gaps)
 
 ## Decisions (still binding)
