@@ -26,17 +26,18 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-4.4 measure4 | designer | outside repo | X17 | DONE run/measure/measure4.py (smoke 90 plans checked, max 0.072 s); full baseline run after WI-4.1 |
 | H1s4 port H1s3 + stage-4 rules | designer | worktree run/wt-s4-h1 from f7efde5 | X17 | 1131757 (214 OK; max plan 0.159 s); screen PASS (2 seeds): -40.9 % std, -55.1 % shared, -53.6 % stag, -51.3 % interrupted; 0 violations; max plan 0.905 s (risk); 5-seed run in progress |
 | H2s4 bounded joint choice (singles + sets) under slot budget | designer | worktree run/wt-s4-h2 from 1131757 | X17 | 46040d2 (215 OK); matched H1 vs H2 timing + plan diff pending; measure after H1s4 verdict |
-| WI-4.7 POST /plans service-side perf (X15) | builder | worktree run/wt-s4-perf from 81e805d; store/history/api | X15 | profiling (target <= 0.4 s in-process at largest with H1s4) |
+| WI-4.7 POST /plans service-side perf (X15) | builder | worktree run/wt-s4-perf from 81e805d; store/history/api | X15 | profiled: service side 0.01-0.05 s; planner 0.27-0.73 s at largest (load 5-6). No s4-perf commit. D26: identity memo (patch run/s4-perf-planner-state-memo.patch, 0.76->0.60 s, 0 diffs/270 calls) on main after H1s4 KEEP; H3s4 cap/prune (builder) |
 | WI-4.5/4.6 probes, final gate | verifier | outside repo | X0-X18 | coverage-s4.md being prepared |
 
 ## Open requests
-- builder: WI-4.7 plans perf (s4-perf)
+- builder: memo after H1s4 verdict; H3s4 cap/prune on s4-h3 (unless H2s4 already <= 0.4 s)
 - designer: H2s4 build (<=0.3 s best of 3, deterministic work cap)
 - co-lead: measure H1s4 1131757 vs s4-baseline (screen 2 seeds, then 5), G1/G3
 - verifier: write X5-X7, X12, X16, X18 timeline content probes after co-lead machine free (G3: ran light probes during co-lead's run)
 - auditor: coverage done (X19 retry contract added)
 
 ## Decisions (still binding)
+- D26 Plan time is planner-bound (H1s4 up to 0.73 s at largest standard, in-process, load 5-6): apply builder's identity-preserving closing-set state memo after the H1s4 verdict (not a hypothesis: 0 plan diffs); deterministic cap/prune is H3s4 (changes plans, measured).
 - D25 Unit budget test (0.3 s internal margin, spec limit 1 s) asserts best of 3 runs < 0.3 s at the same volume: it measured 0.3012 s once (host noise); applied on the post-H1s4-verdict merge, stage-3 test frozen.
 - D21-D24 stage 4 (run/s4-plan.md): withdrawn precedence; not_exposed at highest day; late scan keeps highest day; known cutoff by global acceptance seq then (day, seq) replay (co-lead objection).
 - Retro G1-G5 (run/s3-retro.md) applied from stage 4: all five adopted (G2 not applied retroactively to stage 3: its gate already passed on a frozen sha).
