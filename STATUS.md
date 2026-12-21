@@ -46,4 +46,4 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 - Retro A1-A7, B1-B6 (s2-plan.md) still apply; co-lead stage-2 retro C1-C3 (s3-plan.md) applied: no close with PARTIAL/PLANNED rows; previous-stage Docker import from the start; reproduce before calling a product defect. Auditor retro F2-F7 applied; F1 applied as non-blocking (mandate: never hold dispatch for the auditor).
 
 ## Machine rule
-One heavy run (harness, Docker, measurement, timing) at a time; holder announces start and "machine free". Current holder: none.
+One heavy run (harness, Docker, measurement, timing) at a time; holder announces start and "machine free". Current holder: BUILDER (WI-3.3 max-volume Docker as_of timing). Live holder announcements in the room take precedence over this line.
