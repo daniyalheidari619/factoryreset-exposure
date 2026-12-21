@@ -1,0 +1,1420 @@
+[
+ {
+  "path": "/exposures?as_of=0&limit=500",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "exposures": [],
+   "has_more": false
+  }
+ },
+ {
+  "path": "/summary?as_of=0",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "day": 0,
+   "open_exposures": 0,
+   "overdue": 0,
+   "exploited_open": 0,
+   "risk": 0
+  }
+ },
+ {
+  "path": "/deployments/d1?as_of=0",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "deployment": {
+    "deployment_id": "d1",
+    "team_id": "t1",
+    "criticality": 3,
+    "windows": [
+     0,
+     3
+    ],
+    "packages": [],
+    "last_scan_day": null
+   }
+  }
+ },
+ {
+  "path": "/deployments/d2?as_of=0",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "deployment": {
+    "deployment_id": "d2",
+    "team_id": "t2",
+    "criticality": 5,
+    "windows": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "packages": [],
+    "last_scan_day": null
+   }
+  }
+ },
+ {
+  "path": "/deployments/d3?as_of=0",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "deployment": {
+    "deployment_id": "d3",
+    "team_id": "t1",
+    "criticality": 1,
+    "windows": [
+     0,
+     3
+    ],
+    "packages": [],
+    "last_scan_day": null
+   }
+  }
+ },
+ {
+  "path": "/exposures?as_of=1&limit=500",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "exposures": [],
+   "has_more": false
+  }
+ },
+ {
+  "path": "/summary?as_of=1",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "day": 1,
+   "open_exposures": 0,
+   "overdue": 0,
+   "exploited_open": 0,
+   "risk": 0
+  }
+ },
+ {
+  "path": "/deployments/d1?as_of=1",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "deployment": {
+    "deployment_id": "d1",
+    "team_id": "t1",
+    "criticality": 3,
+    "windows": [
+     0,
+     3
+    ],
+    "packages": [],
+    "last_scan_day": null
+   }
+  }
+ },
+ {
+  "path": "/deployments/d2?as_of=1",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "deployment": {
+    "deployment_id": "d2",
+    "team_id": "t2",
+    "criticality": 5,
+    "windows": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "packages": [],
+    "last_scan_day": null
+   }
+  }
+ },
+ {
+  "path": "/deployments/d3?as_of=1",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "deployment": {
+    "deployment_id": "d3",
+    "team_id": "t1",
+    "criticality": 1,
+    "windows": [
+     0,
+     3
+    ],
+    "packages": [],
+    "last_scan_day": null
+   }
+  }
+ },
+ {
+  "path": "/exposures?as_of=2&limit=500",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "exposures": [],
+   "has_more": false
+  }
+ },
+ {
+  "path": "/summary?as_of=2",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "day": 2,
+   "open_exposures": 0,
+   "overdue": 0,
+   "exploited_open": 0,
+   "risk": 0
+  }
+ },
+ {
+  "path": "/deployments/d1?as_of=2",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "deployment": {
+    "deployment_id": "d1",
+    "team_id": "t1",
+    "criticality": 3,
+    "windows": [
+     0,
+     3
+    ],
+    "packages": [],
+    "last_scan_day": null
+   }
+  }
+ },
+ {
+  "path": "/deployments/d2?as_of=2",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "deployment": {
+    "deployment_id": "d2",
+    "team_id": "t2",
+    "criticality": 5,
+    "windows": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "packages": [],
+    "last_scan_day": null
+   }
+  }
+ },
+ {
+  "path": "/deployments/d3?as_of=2",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "deployment": {
+    "deployment_id": "d3",
+    "team_id": "t1",
+    "criticality": 1,
+    "windows": [
+     0,
+     3
+    ],
+    "packages": [],
+    "last_scan_day": null
+   }
+  }
+ },
+ {
+  "path": "/exposures?as_of=3&limit=500",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "exposures": [
+    {
+     "deployment_id": "d1",
+     "advisory_id": "A1",
+     "ecosystem": "heron",
+     "package": "libz",
+     "version": "1.0",
+     "via": [
+      "api"
+     ],
+     "opened_day": 3,
+     "fix_by": 33,
+     "exploited": false,
+     "overdue": false
+    },
+    {
+     "deployment_id": "d1",
+     "advisory_id": "A3",
+     "ecosystem": "plain",
+     "package": "p",
+     "version": "1.0.0",
+     "via": [
+      "p"
+     ],
+     "opened_day": 3,
+     "fix_by": 93,
+     "exploited": false,
+     "overdue": false
+    },
+    {
+     "deployment_id": "d2",
+     "advisory_id": "A1",
+     "ecosystem": "heron",
+     "package": "libz",
+     "version": "1.0",
+     "via": [
+      "libz"
+     ],
+     "opened_day": 3,
+     "fix_by": 33,
+     "exploited": false,
+     "overdue": false
+    },
+    {
+     "deployment_id": "d2",
+     "advisory_id": "A2",
+     "ecosystem": "wren",
+     "package": "wlib",
+     "version": "1.0.0",
+     "via": [
+      "wlib"
+     ],
+     "opened_day": 3,
+     "fix_by": 10,
+     "exploited": false,
+     "overdue": false
+    }
+   ],
+   "has_more": false
+  }
+ },
+ {
+  "path": "/summary?as_of=3",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "day": 3,
+   "open_exposures": 4,
+   "overdue": 0,
+   "exploited_open": 0,
+   "risk": 1195
+  }
+ },
+ {
+  "path": "/deployments/d1?as_of=3",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "deployment": {
+    "deployment_id": "d1",
+    "team_id": "t1",
+    "criticality": 3,
+    "windows": [
+     0,
+     3
+    ],
+    "packages": [
+     {
+      "ecosystem": "heron",
+      "package": "api",
+      "version": "1.0"
+     },
+     {
+      "ecosystem": "heron",
+      "package": "libz",
+      "version": "1.0"
+     },
+     {
+      "ecosystem": "plain",
+      "package": "p",
+      "version": "1.0.0"
+     }
+    ],
+    "last_scan_day": 3
+   }
+  }
+ },
+ {
+  "path": "/deployments/d2?as_of=3",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "deployment": {
+    "deployment_id": "d2",
+    "team_id": "t2",
+    "criticality": 5,
+    "windows": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "packages": [
+     {
+      "ecosystem": "heron",
+      "package": "libz",
+      "version": "1.0"
+     },
+     {
+      "ecosystem": "wren",
+      "package": "wlib",
+      "version": "1.0.0"
+     }
+    ],
+    "last_scan_day": 3
+   }
+  }
+ },
+ {
+  "path": "/deployments/d3?as_of=3",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "deployment": {
+    "deployment_id": "d3",
+    "team_id": "t1",
+    "criticality": 1,
+    "windows": [
+     0,
+     3
+    ],
+    "packages": [],
+    "last_scan_day": null
+   }
+  }
+ },
+ {
+  "path": "/exposures?as_of=4&limit=500",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "exposures": [
+    {
+     "deployment_id": "d1",
+     "advisory_id": "A1",
+     "ecosystem": "heron",
+     "package": "libz",
+     "version": "1.0",
+     "via": [
+      "api"
+     ],
+     "opened_day": 3,
+     "fix_by": 33,
+     "exploited": false,
+     "overdue": false
+    },
+    {
+     "deployment_id": "d1",
+     "advisory_id": "A3",
+     "ecosystem": "plain",
+     "package": "p",
+     "version": "1.0.0",
+     "via": [
+      "p"
+     ],
+     "opened_day": 3,
+     "fix_by": 93,
+     "exploited": false,
+     "overdue": false
+    },
+    {
+     "deployment_id": "d2",
+     "advisory_id": "A1",
+     "ecosystem": "heron",
+     "package": "libz",
+     "version": "1.0",
+     "via": [
+      "libz"
+     ],
+     "opened_day": 3,
+     "fix_by": 33,
+     "exploited": false,
+     "overdue": false
+    },
+    {
+     "deployment_id": "d2",
+     "advisory_id": "A2",
+     "ecosystem": "wren",
+     "package": "wlib",
+     "version": "1.0.0",
+     "via": [
+      "wlib"
+     ],
+     "opened_day": 3,
+     "fix_by": 10,
+     "exploited": false,
+     "overdue": false
+    },
+    {
+     "deployment_id": "d3",
+     "advisory_id": "A2",
+     "ecosystem": "wren",
+     "package": "wlib",
+     "version": "1.0.0",
+     "via": [
+      "wlib"
+     ],
+     "opened_day": 4,
+     "fix_by": 11,
+     "exploited": false,
+     "overdue": false
+    }
+   ],
+   "has_more": false
+  }
+ },
+ {
+  "path": "/summary?as_of=4",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "day": 4,
+   "open_exposures": 5,
+   "overdue": 0,
+   "exploited_open": 0,
+   "risk": 1290
+  }
+ },
+ {
+  "path": "/deployments/d1?as_of=4",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "deployment": {
+    "deployment_id": "d1",
+    "team_id": "t1",
+    "criticality": 3,
+    "windows": [
+     0,
+     3
+    ],
+    "packages": [
+     {
+      "ecosystem": "heron",
+      "package": "api",
+      "version": "1.0"
+     },
+     {
+      "ecosystem": "heron",
+      "package": "libz",
+      "version": "1.0"
+     },
+     {
+      "ecosystem": "plain",
+      "package": "p",
+      "version": "1.0.0"
+     }
+    ],
+    "last_scan_day": 3
+   }
+  }
+ },
+ {
+  "path": "/deployments/d2?as_of=4",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "deployment": {
+    "deployment_id": "d2",
+    "team_id": "t2",
+    "criticality": 5,
+    "windows": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "packages": [
+     {
+      "ecosystem": "heron",
+      "package": "libz",
+      "version": "1.0"
+     },
+     {
+      "ecosystem": "wren",
+      "package": "wlib",
+      "version": "1.0.0"
+     }
+    ],
+    "last_scan_day": 3
+   }
+  }
+ },
+ {
+  "path": "/deployments/d3?as_of=4",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "deployment": {
+    "deployment_id": "d3",
+    "team_id": "t1",
+    "criticality": 1,
+    "windows": [
+     0,
+     3
+    ],
+    "packages": [
+     {
+      "ecosystem": "wren",
+      "package": "wlib",
+      "version": "1.0.0"
+     }
+    ],
+    "last_scan_day": 4
+   }
+  }
+ },
+ {
+  "path": "/exposures?as_of=5&limit=500",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "exposures": [
+    {
+     "deployment_id": "d1",
+     "advisory_id": "A1",
+     "ecosystem": "heron",
+     "package": "libz",
+     "version": "1.0",
+     "via": [
+      "api"
+     ],
+     "opened_day": 3,
+     "fix_by": 33,
+     "exploited": true,
+     "overdue": false
+    },
+    {
+     "deployment_id": "d1",
+     "advisory_id": "A3",
+     "ecosystem": "plain",
+     "package": "p",
+     "version": "1.0.0",
+     "via": [
+      "p"
+     ],
+     "opened_day": 3,
+     "fix_by": 93,
+     "exploited": false,
+     "overdue": false
+    },
+    {
+     "deployment_id": "d2",
+     "advisory_id": "A1",
+     "ecosystem": "heron",
+     "package": "libz",
+     "version": "1.0",
+     "via": [
+      "libz"
+     ],
+     "opened_day": 3,
+     "fix_by": 33,
+     "exploited": true,
+     "overdue": false
+    },
+    {
+     "deployment_id": "d2",
+     "advisory_id": "A2",
+     "ecosystem": "wren",
+     "package": "wlib",
+     "version": "1.0.0",
+     "via": [
+      "wlib"
+     ],
+     "opened_day": 3,
+     "fix_by": 10,
+     "exploited": false,
+     "overdue": false
+    },
+    {
+     "deployment_id": "d3",
+     "advisory_id": "A2",
+     "ecosystem": "wren",
+     "package": "wlib",
+     "version": "1.0.0",
+     "via": [
+      "wlib"
+     ],
+     "opened_day": 4,
+     "fix_by": 11,
+     "exploited": false,
+     "overdue": false
+    }
+   ],
+   "has_more": false
+  }
+ },
+ {
+  "path": "/summary?as_of=5",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "day": 5,
+   "open_exposures": 5,
+   "overdue": 0,
+   "exploited_open": 2,
+   "risk": 4155
+  }
+ },
+ {
+  "path": "/deployments/d1?as_of=5",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "deployment": {
+    "deployment_id": "d1",
+    "team_id": "t1",
+    "criticality": 3,
+    "windows": [
+     0,
+     3
+    ],
+    "packages": [
+     {
+      "ecosystem": "heron",
+      "package": "api",
+      "version": "1.0"
+     },
+     {
+      "ecosystem": "heron",
+      "package": "libz",
+      "version": "1.0"
+     },
+     {
+      "ecosystem": "plain",
+      "package": "p",
+      "version": "1.0.0"
+     }
+    ],
+    "last_scan_day": 3
+   }
+  }
+ },
+ {
+  "path": "/deployments/d2?as_of=5",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "deployment": {
+    "deployment_id": "d2",
+    "team_id": "t2",
+    "criticality": 2,
+    "windows": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "packages": [
+     {
+      "ecosystem": "heron",
+      "package": "libz",
+      "version": "1.0"
+     },
+     {
+      "ecosystem": "wren",
+      "package": "wlib",
+      "version": "1.0.0"
+     }
+    ],
+    "last_scan_day": 3
+   }
+  }
+ },
+ {
+  "path": "/deployments/d3?as_of=5",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "deployment": {
+    "deployment_id": "d3",
+    "team_id": "t1",
+    "criticality": 1,
+    "windows": [
+     0,
+     3
+    ],
+    "packages": [
+     {
+      "ecosystem": "wren",
+      "package": "wlib",
+      "version": "1.0.0"
+     }
+    ],
+    "last_scan_day": 4
+   }
+  }
+ },
+ {
+  "path": "/exposures?as_of=6&limit=500",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "exposures": [
+    {
+     "deployment_id": "d1",
+     "advisory_id": "A3",
+     "ecosystem": "plain",
+     "package": "p",
+     "version": "1.0.0",
+     "via": [
+      "p"
+     ],
+     "opened_day": 3,
+     "fix_by": 93,
+     "exploited": false,
+     "overdue": false
+    },
+    {
+     "deployment_id": "d2",
+     "advisory_id": "A1",
+     "ecosystem": "heron",
+     "package": "libz",
+     "version": "1.0",
+     "via": [
+      "libz"
+     ],
+     "opened_day": 3,
+     "fix_by": 33,
+     "exploited": true,
+     "overdue": false
+    },
+    {
+     "deployment_id": "d2",
+     "advisory_id": "A2",
+     "ecosystem": "wren",
+     "package": "wlib",
+     "version": "1.0.0",
+     "via": [
+      "wlib"
+     ],
+     "opened_day": 3,
+     "fix_by": 10,
+     "exploited": false,
+     "overdue": false
+    },
+    {
+     "deployment_id": "d3",
+     "advisory_id": "A2",
+     "ecosystem": "wren",
+     "package": "wlib",
+     "version": "1.0.0",
+     "via": [
+      "wlib"
+     ],
+     "opened_day": 4,
+     "fix_by": 11,
+     "exploited": false,
+     "overdue": false
+    }
+   ],
+   "has_more": false
+  }
+ },
+ {
+  "path": "/summary?as_of=6",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "day": 6,
+   "open_exposures": 4,
+   "overdue": 0,
+   "exploited_open": 1,
+   "risk": 1905
+  }
+ },
+ {
+  "path": "/deployments/d1?as_of=6",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "deployment": {
+    "deployment_id": "d1",
+    "team_id": "t1",
+    "criticality": 3,
+    "windows": [
+     0,
+     3
+    ],
+    "packages": [
+     {
+      "ecosystem": "heron",
+      "package": "api",
+      "version": "2.0"
+     },
+     {
+      "ecosystem": "heron",
+      "package": "libz",
+      "version": "1.1"
+     },
+     {
+      "ecosystem": "plain",
+      "package": "p",
+      "version": "1.0.0"
+     }
+    ],
+    "last_scan_day": 6
+   }
+  }
+ },
+ {
+  "path": "/deployments/d2?as_of=6",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "deployment": {
+    "deployment_id": "d2",
+    "team_id": "t2",
+    "criticality": 2,
+    "windows": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "packages": [
+     {
+      "ecosystem": "heron",
+      "package": "libz",
+      "version": "1.0"
+     },
+     {
+      "ecosystem": "wren",
+      "package": "wlib",
+      "version": "1.0.0"
+     }
+    ],
+    "last_scan_day": 3
+   }
+  }
+ },
+ {
+  "path": "/deployments/d3?as_of=6",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "deployment": {
+    "deployment_id": "d3",
+    "team_id": "t1",
+    "criticality": 1,
+    "windows": [
+     0,
+     3
+    ],
+    "packages": [
+     {
+      "ecosystem": "wren",
+      "package": "wlib",
+      "version": "1.0.0"
+     }
+    ],
+    "last_scan_day": 4
+   }
+  }
+ },
+ {
+  "path": "/exposures?as_of=7&limit=500",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "exposures": [
+    {
+     "deployment_id": "d1",
+     "advisory_id": "A3",
+     "ecosystem": "plain",
+     "package": "p",
+     "version": "1.0.0",
+     "via": [
+      "p"
+     ],
+     "opened_day": 3,
+     "fix_by": 93,
+     "exploited": false,
+     "overdue": false
+    },
+    {
+     "deployment_id": "d2",
+     "advisory_id": "A1",
+     "ecosystem": "heron",
+     "package": "libz",
+     "version": "1.0",
+     "via": [
+      "libz"
+     ],
+     "opened_day": 3,
+     "fix_by": 33,
+     "exploited": true,
+     "overdue": false
+    },
+    {
+     "deployment_id": "d2",
+     "advisory_id": "A2",
+     "ecosystem": "wren",
+     "package": "wlib",
+     "version": "1.0.0",
+     "via": [
+      "wlib"
+     ],
+     "opened_day": 3,
+     "fix_by": 10,
+     "exploited": false,
+     "overdue": false
+    }
+   ],
+   "has_more": false
+  }
+ },
+ {
+  "path": "/summary?as_of=7",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "day": 7,
+   "open_exposures": 3,
+   "overdue": 0,
+   "exploited_open": 1,
+   "risk": 1810
+  }
+ },
+ {
+  "path": "/deployments/d1?as_of=7",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "deployment": {
+    "deployment_id": "d1",
+    "team_id": "t1",
+    "criticality": 3,
+    "windows": [
+     0,
+     3
+    ],
+    "packages": [
+     {
+      "ecosystem": "heron",
+      "package": "api",
+      "version": "2.0"
+     },
+     {
+      "ecosystem": "heron",
+      "package": "libz",
+      "version": "1.1"
+     },
+     {
+      "ecosystem": "plain",
+      "package": "p",
+      "version": "1.0.0"
+     }
+    ],
+    "last_scan_day": 6
+   }
+  }
+ },
+ {
+  "path": "/deployments/d2?as_of=7",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "deployment": {
+    "deployment_id": "d2",
+    "team_id": "t2",
+    "criticality": 2,
+    "windows": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "packages": [
+     {
+      "ecosystem": "heron",
+      "package": "libz",
+      "version": "1.0"
+     },
+     {
+      "ecosystem": "wren",
+      "package": "wlib",
+      "version": "1.0.0"
+     }
+    ],
+    "last_scan_day": 3
+   }
+  }
+ },
+ {
+  "path": "/deployments/d3?as_of=7",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "deployment": {
+    "deployment_id": "d3",
+    "team_id": "t1",
+    "criticality": 1,
+    "windows": [
+     0,
+     3
+    ],
+    "packages": [
+     {
+      "ecosystem": "wren",
+      "package": "wlib",
+      "version": "1.1.0"
+     }
+    ],
+    "last_scan_day": 7
+   }
+  }
+ },
+ {
+  "path": "/exposures?as_of=8&limit=500",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "exposures": [
+    {
+     "deployment_id": "d1",
+     "advisory_id": "A3",
+     "ecosystem": "plain",
+     "package": "p",
+     "version": "1.0.0",
+     "via": [
+      "p"
+     ],
+     "opened_day": 3,
+     "fix_by": 93,
+     "exploited": false,
+     "overdue": false
+    },
+    {
+     "deployment_id": "d2",
+     "advisory_id": "A1",
+     "ecosystem": "heron",
+     "package": "libz",
+     "version": "1.0",
+     "via": [
+      "libz"
+     ],
+     "opened_day": 3,
+     "fix_by": 33,
+     "exploited": true,
+     "overdue": false
+    },
+    {
+     "deployment_id": "d2",
+     "advisory_id": "A2",
+     "ecosystem": "wren",
+     "package": "wlib",
+     "version": "1.0.0",
+     "via": [
+      "wlib"
+     ],
+     "opened_day": 3,
+     "fix_by": 10,
+     "exploited": false,
+     "overdue": false
+    }
+   ],
+   "has_more": false
+  }
+ },
+ {
+  "path": "/summary?as_of=8",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "day": 8,
+   "open_exposures": 3,
+   "overdue": 0,
+   "exploited_open": 1,
+   "risk": 1810
+  }
+ },
+ {
+  "path": "/deployments/d1?as_of=8",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "deployment": {
+    "deployment_id": "d1",
+    "team_id": "t1",
+    "criticality": 3,
+    "windows": [
+     0,
+     3
+    ],
+    "packages": [
+     {
+      "ecosystem": "heron",
+      "package": "api",
+      "version": "2.0"
+     },
+     {
+      "ecosystem": "heron",
+      "package": "libz",
+      "version": "1.1"
+     },
+     {
+      "ecosystem": "plain",
+      "package": "p",
+      "version": "1.0.0"
+     }
+    ],
+    "last_scan_day": 6
+   }
+  }
+ },
+ {
+  "path": "/deployments/d2?as_of=8",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "deployment": {
+    "deployment_id": "d2",
+    "team_id": "t2",
+    "criticality": 2,
+    "windows": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "packages": [
+     {
+      "ecosystem": "heron",
+      "package": "libz",
+      "version": "1.0"
+     },
+     {
+      "ecosystem": "wren",
+      "package": "wlib",
+      "version": "1.0.0"
+     }
+    ],
+    "last_scan_day": 3
+   }
+  }
+ },
+ {
+  "path": "/deployments/d3?as_of=8",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "deployment": {
+    "deployment_id": "d3",
+    "team_id": "t1",
+    "criticality": 1,
+    "windows": [
+     0,
+     3
+    ],
+    "packages": [
+     {
+      "ecosystem": "wren",
+      "package": "wlib",
+      "version": "1.1.0"
+     }
+    ],
+    "last_scan_day": 7
+   }
+  }
+ },
+ {
+  "path": "/exposures?as_of=9&limit=500",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "exposures": [
+    {
+     "deployment_id": "d1",
+     "advisory_id": "A3",
+     "ecosystem": "plain",
+     "package": "p",
+     "version": "1.0.0",
+     "via": [
+      "p"
+     ],
+     "opened_day": 3,
+     "fix_by": 93,
+     "exploited": false,
+     "overdue": false
+    }
+   ],
+   "has_more": false
+  }
+ },
+ {
+  "path": "/summary?as_of=9",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "day": 9,
+   "open_exposures": 1,
+   "overdue": 0,
+   "exploited_open": 0,
+   "risk": 120
+  }
+ },
+ {
+  "path": "/deployments/d1?as_of=9",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "deployment": {
+    "deployment_id": "d1",
+    "team_id": "t1",
+    "criticality": 3,
+    "windows": [
+     0,
+     3
+    ],
+    "packages": [
+     {
+      "ecosystem": "heron",
+      "package": "api",
+      "version": "2.0"
+     },
+     {
+      "ecosystem": "heron",
+      "package": "libz",
+      "version": "1.1"
+     },
+     {
+      "ecosystem": "plain",
+      "package": "p",
+      "version": "1.0.0"
+     }
+    ],
+    "last_scan_day": 6
+   }
+  }
+ },
+ {
+  "path": "/deployments/d2?as_of=9",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "deployment": {
+    "deployment_id": "d2",
+    "team_id": "t2",
+    "criticality": 2,
+    "windows": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "packages": [
+     {
+      "ecosystem": "heron",
+      "package": "libz",
+      "version": "2.0"
+     },
+     {
+      "ecosystem": "wren",
+      "package": "wlib",
+      "version": "1.1.0"
+     }
+    ],
+    "last_scan_day": 9
+   }
+  }
+ },
+ {
+  "path": "/deployments/d3?as_of=9",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "deployment": {
+    "deployment_id": "d3",
+    "team_id": "t1",
+    "criticality": 1,
+    "windows": [
+     0,
+     3
+    ],
+    "packages": [
+     {
+      "ecosystem": "wren",
+      "package": "wlib",
+      "version": "1.1.0"
+     }
+    ],
+    "last_scan_day": 7
+   }
+  }
+ },
+ {
+  "path": "/exposures?limit=500",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "exposures": [
+    {
+     "deployment_id": "d1",
+     "advisory_id": "A3",
+     "ecosystem": "plain",
+     "package": "p",
+     "version": "1.0.0",
+     "via": [
+      "p"
+     ],
+     "opened_day": 3,
+     "fix_by": 93,
+     "exploited": false,
+     "overdue": false
+    }
+   ],
+   "has_more": false
+  }
+ },
+ {
+  "path": "/summary",
+  "token": "ops-tok",
+  "status": 200,
+  "response": {
+   "day": 9,
+   "open_exposures": 1,
+   "overdue": 0,
+   "exploited_open": 0,
+   "risk": 120
+  }
+ }
+]

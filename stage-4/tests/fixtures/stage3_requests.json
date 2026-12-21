@@ -1,0 +1,375 @@
+[
+ {
+  "path": "/releases",
+  "token": "feed-tok",
+  "body": {
+   "ecosystem": "heron",
+   "package": "libz",
+   "version": "1.0",
+   "day": 0
+  },
+  "key": "r1",
+  "status": 201,
+  "response": "{\"release\":{\"ecosystem\":\"heron\",\"package\":\"libz\",\"version\":\"1.0\",\"day\":0,\"requires\":[]}}"
+ },
+ {
+  "path": "/releases",
+  "token": "feed-tok",
+  "body": {
+   "ecosystem": "heron",
+   "package": "libz",
+   "version": "1.1",
+   "day": 0
+  },
+  "key": "r2",
+  "status": 201,
+  "response": "{\"release\":{\"ecosystem\":\"heron\",\"package\":\"libz\",\"version\":\"1.1\",\"day\":0,\"requires\":[]}}"
+ },
+ {
+  "path": "/releases",
+  "token": "feed-tok",
+  "body": {
+   "ecosystem": "heron",
+   "package": "libz",
+   "version": "2.0",
+   "day": 0
+  },
+  "key": "r3",
+  "status": 201,
+  "response": "{\"release\":{\"ecosystem\":\"heron\",\"package\":\"libz\",\"version\":\"2.0\",\"day\":0,\"requires\":[]}}"
+ },
+ {
+  "path": "/releases",
+  "token": "feed-tok",
+  "body": {
+   "ecosystem": "heron",
+   "package": "api",
+   "version": "1.0",
+   "day": 0,
+   "requires": [
+    {
+     "package": "libz",
+     "range": {
+      "introduced": null,
+      "fixed": "1.1"
+     }
+    }
+   ]
+  },
+  "key": "r4",
+  "status": 201,
+  "response": "{\"release\":{\"ecosystem\":\"heron\",\"package\":\"api\",\"version\":\"1.0\",\"day\":0,\"requires\":[{\"package\":\"libz\",\"range\":{\"introduced\":null,\"fixed\":\"1.1\"}}]}}"
+ },
+ {
+  "path": "/releases",
+  "token": "feed-tok",
+  "body": {
+   "ecosystem": "heron",
+   "package": "api",
+   "version": "2.0",
+   "day": 0,
+   "requires": [
+    {
+     "package": "libz",
+     "range": {
+      "introduced": "1.1",
+      "fixed": null
+     }
+    }
+   ]
+  },
+  "key": "r5",
+  "status": 201,
+  "response": "{\"release\":{\"ecosystem\":\"heron\",\"package\":\"api\",\"version\":\"2.0\",\"day\":0,\"requires\":[{\"package\":\"libz\",\"range\":{\"introduced\":\"1.1\",\"fixed\":null}}]}}"
+ },
+ {
+  "path": "/releases",
+  "token": "feed-tok",
+  "body": {
+   "ecosystem": "wren",
+   "package": "wlib",
+   "version": "1.0.0",
+   "day": 0
+  },
+  "key": "r6",
+  "status": 201,
+  "response": "{\"release\":{\"ecosystem\":\"wren\",\"package\":\"wlib\",\"version\":\"1.0.0\",\"day\":0,\"requires\":[]}}"
+ },
+ {
+  "path": "/releases",
+  "token": "feed-tok",
+  "body": {
+   "ecosystem": "wren",
+   "package": "wlib",
+   "version": "1.1.0",
+   "day": 0
+  },
+  "key": "r7",
+  "status": 201,
+  "response": "{\"release\":{\"ecosystem\":\"wren\",\"package\":\"wlib\",\"version\":\"1.1.0\",\"day\":0,\"requires\":[]}}"
+ },
+ {
+  "path": "/releases",
+  "token": "feed-tok",
+  "body": {
+   "ecosystem": "plain",
+   "package": "p",
+   "version": "1.0.0",
+   "day": 0
+  },
+  "key": "r8",
+  "status": 201,
+  "response": "{\"release\":{\"ecosystem\":\"plain\",\"package\":\"p\",\"version\":\"1.0.0\",\"day\":0,\"requires\":[]}}"
+ },
+ {
+  "path": "/releases",
+  "token": "feed-tok",
+  "body": {
+   "ecosystem": "plain",
+   "package": "p",
+   "version": "2.0.0",
+   "day": 0
+  },
+  "key": "r9",
+  "status": 201,
+  "response": "{\"release\":{\"ecosystem\":\"plain\",\"package\":\"p\",\"version\":\"2.0.0\",\"day\":0,\"requires\":[]}}"
+ },
+ {
+  "path": "/advisories",
+  "token": "feed-tok",
+  "body": {
+   "advisory_id": "A1",
+   "ecosystem": "heron",
+   "package": "libz",
+   "ranges": [
+    {
+     "introduced": null,
+     "fixed": "1.1"
+    }
+   ],
+   "severity": 75,
+   "likelihood": 120,
+   "day": 1
+  },
+  "key": "a-A1",
+  "status": 201,
+  "response": "{\"advisory\":{\"advisory_id\":\"A1\",\"ecosystem\":\"heron\",\"package\":\"libz\",\"ranges\":[{\"introduced\":null,\"fixed\":\"1.1\"}],\"severity\":75,\"likelihood\":120,\"published_day\":1,\"exploited_day\":null}}"
+ },
+ {
+  "path": "/advisories",
+  "token": "feed-tok",
+  "body": {
+   "advisory_id": "A2",
+   "ecosystem": "wren",
+   "package": "wlib",
+   "ranges": [
+    {
+     "introduced": null,
+     "fixed": "1.1.0"
+    }
+   ],
+   "severity": 95,
+   "likelihood": 120,
+   "day": 2
+  },
+  "key": "a-A2",
+  "status": 201,
+  "response": "{\"advisory\":{\"advisory_id\":\"A2\",\"ecosystem\":\"wren\",\"package\":\"wlib\",\"ranges\":[{\"introduced\":null,\"fixed\":\"1.1.0\"}],\"severity\":95,\"likelihood\":120,\"published_day\":2,\"exploited_day\":null}}"
+ },
+ {
+  "path": "/advisories",
+  "token": "feed-tok",
+  "body": {
+   "advisory_id": "A3",
+   "ecosystem": "plain",
+   "package": "p",
+   "ranges": [
+    {
+     "introduced": null,
+     "fixed": "2.0.0"
+    }
+   ],
+   "severity": 40,
+   "likelihood": 120,
+   "day": 2
+  },
+  "key": "a-A3",
+  "status": 201,
+  "response": "{\"advisory\":{\"advisory_id\":\"A3\",\"ecosystem\":\"plain\",\"package\":\"p\",\"ranges\":[{\"introduced\":null,\"fixed\":\"2.0.0\"}],\"severity\":40,\"likelihood\":120,\"published_day\":2,\"exploited_day\":null}}"
+ },
+ {
+  "path": "/deployments/d1/scans",
+  "token": "scan-tok",
+  "body": {
+   "day": 3,
+   "packages": [
+    {
+     "ecosystem": "heron",
+     "package": "libz",
+     "version": "1.0"
+    },
+    {
+     "ecosystem": "heron",
+     "package": "api",
+     "version": "1.0"
+    },
+    {
+     "package": "p",
+     "version": "1.0.0"
+    }
+   ]
+  },
+  "key": "s-d1",
+  "status": 200,
+  "response": "{\"deployment\":{\"deployment_id\":\"d1\",\"team_id\":\"t1\",\"criticality\":3,\"windows\":[0,3],\"packages\":[{\"ecosystem\":\"heron\",\"package\":\"api\",\"version\":\"1.0\"},{\"ecosystem\":\"heron\",\"package\":\"libz\",\"version\":\"1.0\"},{\"ecosystem\":\"plain\",\"package\":\"p\",\"version\":\"1.0.0\"}],\"last_scan_day\":3}}"
+ },
+ {
+  "path": "/deployments/d2/scans",
+  "token": "scan-tok",
+  "body": {
+   "day": 3,
+   "packages": [
+    {
+     "ecosystem": "wren",
+     "package": "wlib",
+     "version": "1.0.0"
+    },
+    {
+     "ecosystem": "heron",
+     "package": "libz",
+     "version": "1.0"
+    }
+   ]
+  },
+  "key": "s-d2",
+  "status": 200,
+  "response": "{\"deployment\":{\"deployment_id\":\"d2\",\"team_id\":\"t2\",\"criticality\":5,\"windows\":[0,1,2,3,4,5,6],\"packages\":[{\"ecosystem\":\"heron\",\"package\":\"libz\",\"version\":\"1.0\"},{\"ecosystem\":\"wren\",\"package\":\"wlib\",\"version\":\"1.0.0\"}],\"last_scan_day\":3}}"
+ },
+ {
+  "path": "/deployments/d3/scans",
+  "token": "scan-tok",
+  "body": {
+   "day": 4,
+   "packages": [
+    {
+     "ecosystem": "wren",
+     "package": "wlib",
+     "version": "1.0.0"
+    }
+   ]
+  },
+  "key": "s-d3",
+  "status": 200,
+  "response": "{\"deployment\":{\"deployment_id\":\"d3\",\"team_id\":\"t1\",\"criticality\":1,\"windows\":[0,3],\"packages\":[{\"ecosystem\":\"wren\",\"package\":\"wlib\",\"version\":\"1.0.0\"}],\"last_scan_day\":4}}"
+ },
+ {
+  "path": "/advisories/A1/exploited",
+  "token": "feed-tok",
+  "body": {
+   "day": 5
+  },
+  "key": "x1",
+  "status": 200,
+  "response": "{\"advisory\":{\"advisory_id\":\"A1\",\"ecosystem\":\"heron\",\"package\":\"libz\",\"ranges\":[{\"introduced\":null,\"fixed\":\"1.1\"}],\"severity\":75,\"likelihood\":120,\"published_day\":1,\"exploited_day\":5}}"
+ },
+ {
+  "path": "/deployments/d2/changes",
+  "token": "ops-tok",
+  "body": {
+   "day": 5,
+   "criticality": 2
+  },
+  "key": "c1",
+  "status": 200,
+  "response": "{\"deployment\":{\"deployment_id\":\"d2\",\"team_id\":\"t2\",\"criticality\":2,\"windows\":[0,1,2,3,4,5,6],\"packages\":[{\"ecosystem\":\"heron\",\"package\":\"libz\",\"version\":\"1.0\"},{\"ecosystem\":\"wren\",\"package\":\"wlib\",\"version\":\"1.0.0\"}],\"last_scan_day\":3}}"
+ },
+ {
+  "path": "/deployments/d1/scans",
+  "token": "scan-tok",
+  "body": {
+   "day": 6,
+   "packages": [
+    {
+     "ecosystem": "heron",
+     "package": "libz",
+     "version": "1.1"
+    },
+    {
+     "ecosystem": "heron",
+     "package": "api",
+     "version": "2.0"
+    },
+    {
+     "package": "p",
+     "version": "1.0.0"
+    }
+   ]
+  },
+  "key": "s-d1b",
+  "status": 200,
+  "response": "{\"deployment\":{\"deployment_id\":\"d1\",\"team_id\":\"t1\",\"criticality\":3,\"windows\":[0,3],\"packages\":[{\"ecosystem\":\"heron\",\"package\":\"api\",\"version\":\"2.0\"},{\"ecosystem\":\"heron\",\"package\":\"libz\",\"version\":\"1.1\"},{\"ecosystem\":\"plain\",\"package\":\"p\",\"version\":\"1.0.0\"}],\"last_scan_day\":6}}"
+ },
+ {
+  "path": "/deployments/d3/scans",
+  "token": "scan-tok",
+  "body": {
+   "day": 7,
+   "packages": [
+    {
+     "ecosystem": "wren",
+     "package": "wlib",
+     "version": "1.1.0"
+    }
+   ]
+  },
+  "key": "s-d3b",
+  "status": 200,
+  "response": "{\"deployment\":{\"deployment_id\":\"d3\",\"team_id\":\"t1\",\"criticality\":1,\"windows\":[0,3],\"packages\":[{\"ecosystem\":\"wren\",\"package\":\"wlib\",\"version\":\"1.1.0\"}],\"last_scan_day\":7}}"
+ },
+ {
+  "path": "/plans",
+  "token": "ops-tok",
+  "body": {
+   "day": 8,
+   "slots": 3
+  },
+  "key": "p1",
+  "status": 201,
+  "response": "{\"plan\":{\"day\":8,\"slots\":3,\"upgrades\":[{\"deployment_id\":\"d2\",\"ecosystem\":\"heron\",\"package\":\"libz\",\"version\":\"2.0\"},{\"deployment_id\":\"d2\",\"ecosystem\":\"wren\",\"package\":\"wlib\",\"version\":\"1.1.0\"}]}}"
+ },
+ {
+  "path": "/yanks",
+  "token": "feed-tok",
+  "body": {
+   "ecosystem": "wren",
+   "package": "wlib",
+   "version": "1.1.0",
+   "day": 8
+  },
+  "key": "y1",
+  "status": 200,
+  "response": "{\"yank\":{\"ecosystem\":\"wren\",\"package\":\"wlib\",\"version\":\"1.1.0\",\"day\":8}}"
+ },
+ {
+  "path": "/deployments/d2/scans",
+  "token": "scan-tok",
+  "body": {
+   "day": 9,
+   "packages": [
+    {
+     "ecosystem": "wren",
+     "package": "wlib",
+     "version": "1.1.0"
+    },
+    {
+     "ecosystem": "heron",
+     "package": "libz",
+     "version": "2.0"
+    }
+   ]
+  },
+  "key": "s-d2b",
+  "status": 200,
+  "response": "{\"deployment\":{\"deployment_id\":\"d2\",\"team_id\":\"t2\",\"criticality\":2,\"windows\":[0,1,2,3,4,5,6],\"packages\":[{\"ecosystem\":\"heron\",\"package\":\"libz\",\"version\":\"2.0\"},{\"ecosystem\":\"wren\",\"package\":\"wlib\",\"version\":\"1.1.0\"}],\"last_scan_day\":9}}"
+ }
+]
