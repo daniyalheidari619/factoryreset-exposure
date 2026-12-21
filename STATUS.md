@@ -24,12 +24,13 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-4.2 revisions + acceptances modules | designer | revisions.py, acceptances.py + tests | X1-X4,X10,X11 | PASS d0d3fc9 module level (oracle_s4_modules 48/48); per-ecosystem amendment ranges -> WI-4.1 route probes |
 | WI-4.3 starting policy (fast) + check_plan | designer | planner.py, plan_rules.py, test_planner.py | X16,X11 | PASS f7efde5 = tag s4-baseline (confirmed): plans byte-identical to 2c387ef on 4,500 no-acceptance views; rule-4 negatives caught; world_4 max timing in first measure4 run |
 | WI-4.4 measure4 | designer | outside repo | X17 | DONE run/measure/measure4.py (smoke 90 plans checked, max 0.072 s); full baseline run after WI-4.1 |
-| H1s4 port H1s3 + stage-4 rules | designer | worktree run/wt-s4-h1 from f7efde5 | X17 | 1131757 (214 OK; max plan 0.159 s); co-lead measuring vs s4-baseline (measure4, 4 profiles) |
+| H1s4 port H1s3 + stage-4 rules | designer | worktree run/wt-s4-h1 from f7efde5 | X17 | 1131757 (214 OK; max plan 0.159 s); screen PASS (2 seeds): -40.9 % std, -55.1 % shared, -53.6 % stag, -51.3 % interrupted; 0 violations; max plan 0.905 s (risk); 5-seed run in progress |
 | H2s4 bounded joint choice (singles + sets) under slot budget | designer | worktree run/wt-s4-h2 from 1131757 | X17 | building (stops if H1s4 DROP) |
+| WI-4.7 POST /plans service-side perf (X15) | builder | worktree run/wt-s4-perf from 81e805d; store/history/api | X15 | profiling (target <= 0.4 s in-process at largest with H1s4) |
 | WI-4.5/4.6 probes, final gate | verifier | outside repo | X0-X18 | coverage-s4.md being prepared |
 
 ## Open requests
-- builder: idle pending verifier recheck of 81e805d (next: H3s4 after H1s4 verdict)
+- builder: WI-4.7 plans perf (s4-perf)
 - designer: H2s4 build (<=0.3 s best of 3, deterministic work cap)
 - co-lead: measure H1s4 1131757 vs s4-baseline (screen 2 seeds, then 5), G1/G3
 - verifier: probes written (records/since, late window, known validation, acceptances); still to write: X1/X2, X5-X7, X11-X18, probe_s4_import; run light on each WI sha
