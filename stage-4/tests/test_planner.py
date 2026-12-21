@@ -859,6 +859,85 @@ class RequirementFuzzTests(unittest.TestCase):
             self.assertEqual(check_plan(day, slots, view, got), [], (case, got))
 
 
+class SuccessEstimateTests(unittest.TestCase):
+    """Candidates are priced by the chance their upgrade takes effect (H4s4); rule 4 is not
+    touched: a candidate priced low is still planned when a slot is free."""
+
+    def view(self, weights, teams=None):
+        """Plain packages p0..: one deployment each, criticality = weight, one advisory each."""
+        deployments, advisories, exposures, releases = {}, {}, [], {}
+        for number, weight_ in enumerate(weights):
+            package = ("plain", f"p{number}")
+            deployments[f"d{number}"] = (weight_, [0], False, {package: "1.0.0"})
+            releases[package] = ["1.0.0", "2.0.0"]
+            advisories[f"A{number}"] = ("plain", f"p{number}", [(None, "2.0.0")], 10, None)
+            exposures.append((f"d{number}", f"A{number}", 99))
+        view = make_view(deployments, releases, advisories, exposures)
+        for number in range(len(weights)):
+            view["deployments"][f"d{number}"]["team"] = (teams or {}).get(number, "t0")
+        return view
+
+    @staticmethod
+    def tried(dep, number, taken, day=2):
+        return {dep: [(day, ("plain", f"p{number}"), key("plain", "2.0.0"), taken)]}
+
+    def test_a_fresh_upgrade_beats_a_retry_of_slightly_more_weight(self):
+        view = self.view([10, 7])                     # d0 weighs 100, d1 weighs 70
+        self.assertEqual([u["deployment_id"] for u in plan_upgrades(7, 1, view)], ["d0"])
+        view["attempts"] = self.tried("d0", 0, False)     # planned two days ago, not seen since
+        self.assertEqual([u["deployment_id"] for u in plan_upgrades(7, 1, view)], ["d1"])
+        view["attempts"] = self.tried("d0", 0, True)      # taken: nothing to retry
+        self.assertEqual([u["deployment_id"] for u in plan_upgrades(7, 1, view)], ["d0"])
+
+    def test_a_much_heavier_retry_is_still_planned_first(self):
+        view = self.view([10, 3])
+        view["attempts"] = self.tried("d0", 0, False)
+        self.assertEqual([u["deployment_id"] for u in plan_upgrades(7, 1, view)], ["d0"])
+
+    def test_a_team_whose_last_upgrades_did_not_show_is_cut(self):
+        view = self.view([10, 10, 10, 10, 7], teams={0: "down", 1: "down", 2: "down"})
+        view["attempts"] = {f"d{i}": [(2, ("plain", f"p{i}"), key("plain", "2.0.0"), False)]
+                            for i in range(3)}
+        planned = [u["deployment_id"] for u in plan_upgrades(7, 2, view)]
+        self.assertEqual(sorted(planned), ["d3", "d4"])      # the three heavier ones wait
+        view["attempts"]["d1"] = [(2, ("plain", "p1"), key("plain", "2.0.0"), True)]
+        planned = [u["deployment_id"] for u in plan_upgrades(7, 2, view)]
+        self.assertEqual(sorted(planned), ["d1", "d3"])      # 2 of 3 not taken: 67 % < 80 %
+
+    def test_the_estimate_only_reorders_and_a_free_slot_is_still_used(self):
+        view = self.view([10, 7, 4])
+        view["attempts"] = self.tried("d0", 0, False)
+        for slots in (0, 1, 2, 3, 5):
+            plan = plan_upgrades(7, slots, view)
+            self.assertEqual(check_plan(7, slots, view, plan), [], slots)
+        self.assertEqual(len(plan_upgrades(7, 3, view)), 3)
+
+    def test_a_view_without_attempts_or_teams_is_planned_as_before(self):
+        view = heron_fleet(4)
+        self.assertEqual(len(plan_upgrades(0, 3, view)), 4)
+
+
+class AttemptFuzzTests(unittest.TestCase):
+    """Random recent attempts and teams only reorder: every plan still passes the checker."""
+
+    def test_random_attempts_never_break_the_rules_and_are_deterministic(self):
+        fuzz = RequirementFuzzTests()
+        rng = random.Random(77)
+        for case in range(300):
+            view = fuzz.view(rng)
+            for number, record in view["deployments"].items():
+                record["team"] = f"t{rng.randrange(3)}"
+            view["attempts"] = {
+                dep: [(rng.randrange(0, 5), name, rng.choice(view["releases"][name])[0],
+                       rng.random() < .5)
+                      for name in rng.sample(list(record["packages"]), min(2, len(record["packages"])))]
+                for dep, record in view["deployments"].items() if rng.random() < .7}
+            day, slots = rng.randrange(14), rng.randint(0, 6)
+            got = plan_upgrades(day, slots, view)
+            self.assertEqual(got, plan_upgrades(day, slots, view))
+            self.assertEqual(check_plan(day, slots, view, got), [], case)
+
+
 class BudgetTests(unittest.TestCase):
     def test_maximum_volume_finishes_within_budget(self):
         for ecosystem, first, newest in (("plain", "1.0.0", "2.0.0"), ("heron", "1.0", "2.0")):
