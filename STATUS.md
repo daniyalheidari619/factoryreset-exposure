@@ -30,8 +30,9 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 ## Open requests
 - builder: idle
 - designer: idle until verdicts (measure3.py delivered at run/measure/measure3.py)
-- builder: WI-3.7 make s3-baseline fast with IDENTICAL plans (planner.py baseline policy; equality test vs ebdd379 on random views + world_3 no request > 1 s); lead re-tags s3-baseline
-- co-lead: official screen done (run/measure/measure3.py): H1s3 6/6 quarters OK, max plan 0.41 s; s3-baseline failed all 6 even at 30 s -> waits for WI-3.7
+- builder: idle (WI-3.7 merged 2c387ef: identical plans vs ebdd379 on 15,000 fleets, 183 OK, world_3 max plan 0.198 s); s3-baseline tag moved to 2c387ef (old = s3-baseline-slow ebdd379)
+- co-lead: official screen H1s3 0e73c2d vs s3-baseline (2c387ef) with run/measure/measure3.py, then H2s3
+- verifier: light independent check of WI-3.7 equality (2c387ef planner vs ebdd379 on small random views)
 - verifier: dry-run on e255b19 PASS (as_of 38/38, as_of oracle 27/27 days, requires/via 32/32, W5/W6 inline); rest at final gate (F4)
 - verifier: inherited probes on the WI-3.0 copy (F6)
 - auditor: delivered W1-W9 + 5 risk probes (as_of fidelity, rule 3/4 sets, requires/via, imports + ordering, restart/load); verifier folds them in
