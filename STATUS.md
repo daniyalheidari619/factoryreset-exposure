@@ -4,7 +4,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 
 ## Current
 - Stage 1: CLOSED at 8c0ea3f (tag s1-final). Stage 2: CLOSED at c7863e9 (tag s2-final). Both folders frozen.
-- Stage 3: OPEN (hypothesis loop). Main e316143 (H1s3 kept). Misses in a row: 1 (H2s3). Plan: band-work/run/s3-plan.md (V0-V13 + W1-W9 auditor amendments, run/s3-amendments.md). Stage 4: spec not opened.
+- Stage 3: OPEN (final gate). Loop STOPPED: 2 misses in a row (H2s3, H3s3). Final = H1s3; frozen final sha = this STATUS commit (stage-3/ tree == e316143). Tag s3-final after gate PASS. Plan: band-work/run/s3-plan.md (V0-V13 + W1-W9 auditor amendments, run/s3-amendments.md). Stage 4: spec not opened.
 
 ## Outcomes (frozen)
 - Stage 1: verifier ALL PASS on 8c0ea3f; planner H1+H4b: 5-seed loss vs §14 default -51.1%, largest -54.3%.
@@ -22,21 +22,21 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-3.2 deps.py (graph, via, rule-3 sets) | designer | exposure/deps.py, tests | V2-V5 | PASS 24da6b6 + W1/W2a follow-ups 7fd153a, d75aac3 (17 tests); (oracle_v5 10,000 inputs 0 mismatches; mutation controls caught); plan context (W1) + W2a ordering in WI-3.4 |
 | WI-3.3 as_of history | builder | service files | V7,V8,V10,W6,W7 | e255b19 (179 OK; as_of = live end-of-day every d; harness s3 6/6 sample; max-volume as_of p99 ≤34 ms, export ≤0.53 s loaded, import ≤1.9 s); final gate verifies |
 | H2s3 fleet-wide set groups (on H1s3) | designer | worktree run/wt-s3-h2 | V12 | DROP 840962c: clean screen vs 0e73c2d, 6/6 cases plan >1 s (1.001-1.003 s), 0 violations, loss unmeasured |
-| H4s3 = H2s3 made fast (top-k set solutions, indexed groups) | designer | worktree run/wt-s3-h4 from e316143 | V12 | building |
+| H4s3 = H2s3 made fast (top-k set solutions, indexed groups) | designer | worktree run/wt-s3-h4 from e316143 | V12 | CANCELLED (loop stopped before it was measured; branch kept unmerged); H5s3 (run/s3-H5.md) not run |
 | H1s3 port s2 kept planner, requirement-aware | builder | worktree run/wt-s3-h1 from e255b19 | V12 | KEEP 0e73c2d vs s3-baseline 2c387ef (measure3, 5 seeds): standard 184.08M->82.06M (-55.4%), shared 286.76M->101.65M (-64.6%), staggered 275.48M->86.47M (-68.6%); 0 violations; max plan 0.511 s; merged e316143 (185 OK) = best-kept |
-| H3s3 weight-days slot value (next usable window) | builder | worktree run/wt-s3-h3 from e316143 | V12 | 8b2680d (189 OK); queued for co-lead after H2s3 (screen vs e316143; rebase if H2s3 KEPT); capped-span variants not a hypothesis (seed tuning) |
+| H3s3 weight-days slot value (next usable window) | builder | worktree run/wt-s3-h3 from e316143 | V12 | DROP 8b2680d: screen vs e316143 std +2.93 % loss, shared -6.93 %, staggered -2.83 %; 0 violations; max plan 0.532 s |
 | WI-3.4 V11 baseline planner + check_plan V4/V5 | designer | planner.py, tests/plan_rules.py | V4,V5,V11,W1-W3 | ebdd379 policy; fast identical version 2c387ef = tag s3-baseline (WI-3.7; verifier PASS 5,000 views 0 mismatches); 329a81d check_plan |
 | WI-3.5 measure3 (world_3, 3 profiles) | designer | outside repo | V12 | DONE run/measure/measure3.py |
-| WI-3.6 final gate (independent) | verifier | outside repo | V0-V13 | on the frozen final sha |
+| WI-3.6 final gate (independent) | verifier | outside repo | V0-V13, W1-W9 | IN PROGRESS on the frozen final sha |
 
 ## Open requests
-- builder: idle (H3s3 under measurement)
-- co-lead: H3s3 8b2680d screen vs e316143 (seeds 1-2), then 5 seeds if it passes
-- designer: H4s3 build, post sha; no heavy run while co-lead measures
-- verifier: final gate on the frozen final sha (F4); service dry-run PASS on e255b19
-- auditor: available for gate risk probes refresh
+- verifier: WI-3.6 final gate on the frozen final sha (s3-plan.md WI-3.6, C1, C2, F4, F7; coverage-s3.md every row PASS)
+- auditor: riskiest stage-3 requirements -> verifier probes them in the gate
+- co-lead: confirm V0-V13 + W1-W9 checklist once the verifier passes
+- builder, designer: idle (authors; no gate runs)
 
 ## Decisions (still binding)
+- D19 Stop rule reached (H2s3 DROP on time, H3s3 DROP on standard +2.93 %); a time-gate DROP counts as a miss (recorded at the time as miss 1). H4s3 (fast H2s3) was not measured. Final planner = H1s3. The frozen final sha is the STATUS commit naming it; its stage-1/2/3 trees equal e316143's; later STATUS-only commits do not touch stage folders and do not reopen the gate.
 - D18 Measurement tools must be built in this room (D0): co-lead's H1s3 numbers came from a practice-run script (rehearsal-3-measure-s3/measure3.py) and are not evidence; H1s3 is re-measured with the designer's run/measure/measure3.py. The baseline times out even at 10 s, so D17's extended timeout is not enough: the baseline is made fast with identical plans (WI-3.7, builder) so it can be measured.
 - D17 s3-baseline exceeds 1 s on world_3 /plans (co-lead reproduced 6 timeouts, seeds 1-2 all profiles). Baseline loss is a property of the policy, not of time, so it is measured with an extended diagnostic request timeout; candidates are still held to 1 s. The baseline speed fix is needed only if the baseline stays the final planner; if a hypothesis is KEPT, main's planner is replaced and the fix is dropped.
 - D16 GET /deployments/{id}?as_of=...: an unknown path id is 404 before as_of validation (stage-1 §4 order: ids in the path come before the rest); on GET /exposures the deployment_id is a query value, so query validation (422) comes before its 404 (R36).
