@@ -34,20 +34,28 @@ def _mac(*pieces):
     return mac.hexdigest()
 
 
-def dump(store):
-    """The export document of `store`, as bytes.
+def pieces(store):
+    """The export document of `store` as byte pieces whose concatenation is the document.
 
-    The completed requests, most of an export, are kept as JSON when they are made; the rest
-    of the state is serialized here. The bytes are those of `json.dumps` of `to_doc()`, and
-    no piece is copied more often than it has to be: an export is large and every copy of it
-    is memory to fetch.
+    The completed requests, most of an export, are kept as JSON when they are made and are
+    shared here, not copied; only the rest of the state is serialized. The bytes are those of
+    `json.dumps` of `to_doc()`. An export is large, so it is sent piece by piece.
     """
     doc = store.to_doc()
     del doc["keys"]                         # the last field of the document
-    state = (json.dumps(doc, separators=(",", ":"))[:-1].encode("ascii"),
-             b',"keys":[', b",".join(store.key_texts()), b"]}")
+    state = [json.dumps(doc, separators=(",", ":"))[:-1].encode("ascii"), b',"keys":[']
+    for number, text in enumerate(store.key_texts()):
+        if number:
+            state.append(b",")
+        state.append(text)
+    state.append(b"]}")
     prefix = ('{"format":"%s","mac":"%s","state":' % (FORMAT, _mac(*state))).encode("ascii")
-    return b"".join((prefix, *state, b"}"))
+    return [prefix, *state, b"}"]
+
+
+def dump(store):
+    """The export document of `store`, as bytes."""
+    return b"".join(pieces(store))
 
 
 # The field order of the stage-1 service's answers: an export holds them key-sorted, and a

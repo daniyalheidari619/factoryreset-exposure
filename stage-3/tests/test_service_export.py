@@ -96,11 +96,11 @@ class ExportBytesTests(unittest.TestCase):
         self.assertEqual(reference_dump(twin.store), before)
 
     def test_the_export_follows_new_requests(self):
-        first = self.service.handle("GET", "/_test/export", {}, b"")[1]
+        first = b"".join(self.service.handle("GET", "/_test/export", {}, b"")[1])
         headers = {"Authorization": "Bearer " + FEED, "Idempotency-Key": "late"}
         body = json.dumps({"package": "late", "version": "1.0.0", "day": 99}).encode()
         self.assertEqual(self.service.handle("POST", "/releases", headers, body)[0], 201)
-        second = self.service.handle("GET", "/_test/export", {}, b"")[1]
+        second = b"".join(self.service.handle("GET", "/_test/export", {}, b"")[1])
         self.assertNotEqual(first, second)
         self.assertEqual(second, reference_dump(self.service.store))
 

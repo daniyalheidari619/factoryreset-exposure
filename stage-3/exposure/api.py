@@ -79,7 +79,8 @@ class Service:
     # ---- one request ------------------------------------------------------------------
 
     def handle(self, method, target, headers, raw):
-        """Answer one request. Returns (status, body bytes or None)."""
+        """Answer one request. Returns (status, body), the body being bytes, a list of byte
+        pieces to send one after the other (an export), or None."""
         url = urlsplit(target)
         found = self._route(method, url.path)
         try:
@@ -96,7 +97,7 @@ class Service:
             print(f"internal error on {method} {url.path}: {error!r}", file=sys.stderr)
             answer = _error(500, "internal_error", "the request failed")
         status, payload = answer
-        return status, payload if payload is None or isinstance(payload, bytes) \
+        return status, payload if payload is None or isinstance(payload, (bytes, list)) \
             else _encode(payload)
 
     @staticmethod
@@ -158,7 +159,7 @@ class Service:
     def _export(self, *_):
         cached, changes, _ = self._exported
         if cached is not self.store or changes != self.store.changes:
-            self._exported = (self.store, self.store.changes, transfer.dump(self.store))
+            self._exported = (self.store, self.store.changes, transfer.pieces(self.store))
         return 200, self._exported[2]
 
     # ---- reads ------------------------------------------------------------------------

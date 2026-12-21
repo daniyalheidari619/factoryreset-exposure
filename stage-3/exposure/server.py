@@ -39,10 +39,12 @@ class Handler(BaseHTTPRequestHandler):
             if self.command == "GET" and self.path.partition("?")[0] == "/dashboard":
                 content_type = "text/html; charset=utf-8"
             self.send_header("Content-Type", content_type)
-            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Content-Length", str(
+                sum(map(len, body)) if isinstance(body, list) else len(body)))
         self.end_headers()
-        if body is not None:
-            self.wfile.write(body)
+        for piece in body if isinstance(body, list) else (body,):
+            if piece is not None:
+                self.wfile.write(piece)
 
     do_GET = do_POST = do_PUT = do_PATCH = do_DELETE = do_HEAD = do_OPTIONS = _serve
 
