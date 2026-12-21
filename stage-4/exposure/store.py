@@ -26,6 +26,7 @@ from .history import (ADVISORY, CHANGES, CLOSED, CRITICALITY, DAY, LAST_SCAN, NA
                       PACKAGES, VERSION, VIA, WINDOWS, AdvisoryLog, Tracker, open_on, record_at)
 
 INFINITY = float("inf")
+MAX_DERIVED = 2000      # derived trackers kept for `known` reads
 
 
 def _text_of(done):
@@ -471,6 +472,8 @@ class Store:  # pylint: disable=too-many-instance-attributes,too-many-public-met
                     key = (dep_id, cutoff, as_of)
                     found = self._derived.get(key)
                     if found is None:
+                        if len(self._derived) >= MAX_DERIVED:
+                            self._derived.clear()
                         found = self._derived[key] = self._derive(dep_id, cutoff, as_of)
                     return found
         return self.trackers[dep_id]
