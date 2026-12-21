@@ -267,5 +267,127 @@ class PlannerTests(unittest.TestCase):
         self.assertLessEqual(elapsed, 0.3, f"planner took {elapsed:.3f}s")
 
 
+def _single(releases, advisories, current=(1, 0, 0), criticality=1):
+    """One deployment `d` running `current` of package `p`, exposed to every advisory in `advisories`."""
+    return {
+        "deployments": {"d": {"criticality": criticality, "windows": {0},
+                              "packages": {"p": current}}},
+        "releases": {"p": releases},
+        "advisories": {
+            name: {"package": "p", "ranges": ranges, "severity": severity,
+                   "exploited_day": None}
+            for name, (ranges, severity) in advisories.items()},
+        "exposures": [{"deployment_id": "d", "advisory_id": name, "fix_by": 99}
+                      for name in advisories],
+    }
+
+
+def _brute_best(view, pair, day):
+    """The (closed weight, -still open, -index) best of a pair by direct enumeration."""
+    from exposure.domain import inside, weight
+    deployment_id, package = pair
+    deployment = view["deployments"][deployment_id]
+    releases = view["releases"][package]
+    held = [e for e in view["exposures"]
+            if e["deployment_id"] == deployment_id
+            and view["advisories"][e["advisory_id"]]["package"] == package]
+    best = None
+    for index, version in enumerate(releases):
+        if version <= deployment["packages"][package]:
+            continue
+        closed = [e for e in held
+                  if not inside(version, view["advisories"][e["advisory_id"]]["ranges"])]
+        if not closed:
+            continue
+        score = sum(weight(deployment["criticality"],
+                           view["advisories"][e["advisory_id"]]["severity"],
+                           view["advisories"][e["advisory_id"]]["exploited_day"],
+                           e["fix_by"], day) for e in closed)
+        key = (score, len(closed), -index)
+        if best is None or key > best[0]:
+            best = (key, version)
+    return best
+
+
+class ClosedWeightTests(unittest.TestCase):
+    def test_picks_the_version_that_closes_several_advisories(self):
+        view = _single(
+            [(1, 0, 0), (1, 1, 0), (1, 2, 0), (2, 0, 0)],
+            {"X": ([((1, 0, 0), (1, 1, 0))], 90), "Y": ([((1, 0, 0), (1, 2, 0))], 40)})
+        self.assertEqual(plan_upgrades(0, 1, view),
+                         [{"deployment_id": "d", "package": "p", "version": "1.2.0"}])
+
+    def test_prefers_the_larger_closed_weight_over_the_oldest_closing_version(self):
+        # 1.1.0 closes X (weight 50); 1.2.0 reopens nothing but closes only Y; Y is heavier.
+        view = _single(
+            [(1, 0, 0), (1, 1, 0), (1, 2, 0)],
+            {"X": ([((1, 0, 0), (1, 1, 0))], 50),
+             "Y": ([((1, 0, 0), (1, 1, 0)), ((1, 1, 0), (1, 2, 0))], 80)})
+        self.assertEqual(plan_upgrades(0, 1, view)[0]["version"], "1.2.0")
+
+    def test_equal_weight_prefers_fewer_open_advisories_then_the_oldest_version(self):
+        view = _single(
+            [(1, 0, 0), (1, 1, 0), (1, 2, 0), (1, 3, 0)],
+            {"X": ([((1, 0, 0), (1, 1, 0))], 10),
+             "Z": ([((1, 1, 0), (1, 2, 0))], 0)})
+        # 1.1.0 closes X, leaves Z; 1.2.0 and 1.3.0 close both: same weight, none open.
+        self.assertEqual(plan_upgrades(0, 1, view)[0]["version"], "1.2.0")
+        view = _single([(1, 0, 0), (1, 1, 0), (1, 2, 0)],
+                       {"X": ([((1, 0, 0), (1, 1, 0))], 10)})
+        self.assertEqual(plan_upgrades(0, 1, view)[0]["version"], "1.1.0")
+
+    def test_a_version_that_closes_nothing_is_never_planned(self):
+        view = _single([(1, 0, 0), (1, 1, 0)], {"X": ([((1, 0, 0), None)], 90)})
+        self.assertEqual(plan_upgrades(0, 5, view), [])
+
+    def test_a_zero_weight_closing_upgrade_still_fills_a_free_slot(self):
+        view = _single([(1, 0, 0), (1, 1, 0)], {"X": ([((1, 0, 0), (1, 1, 0))], 0)})
+        plan = plan_upgrades(0, 3, view)
+        self.assertEqual(plan, [{"deployment_id": "d", "package": "p", "version": "1.1.0"}])
+        self.assertEqual(check_plan(0, 3, view, plan), [])
+
+    def test_pairs_rank_by_closed_weight_then_ids(self):
+        view = {
+            "deployments": {
+                "b": {"criticality": 1, "windows": {0}, "packages": {"p": (1, 0, 0)}},
+                "a": {"criticality": 1, "windows": {0}, "packages": {"p": (1, 0, 0)}},
+                "c": {"criticality": 3, "windows": {0}, "packages": {"p": (1, 0, 0)}},
+            },
+            "releases": {"p": [(1, 0, 0), (1, 1, 0)]},
+            "advisories": {"X": {"package": "p", "ranges": [((1, 0, 0), (1, 1, 0))],
+                                 "severity": 10, "exploited_day": None}},
+            "exposures": [{"deployment_id": d, "advisory_id": "X", "fix_by": 9}
+                          for d in ("b", "a", "c")],
+        }
+        self.assertEqual([u["deployment_id"] for u in plan_upgrades(0, 3, view)], ["c", "a", "b"])
+        self.assertEqual([u["deployment_id"] for u in plan_upgrades(0, 2, view)], ["c", "a"])
+
+    def test_random_views_match_direct_enumeration_and_satisfy_rules_three_and_four(self):
+        rng = random.Random(7)
+        for case in range(300):
+            releases = sorted({(1, rng.randrange(6), rng.randrange(3)) for _ in range(rng.randrange(1, 9))})
+            advisories = {}
+            for number in range(rng.randrange(1, 5)):
+                ranges = []
+                for _ in range(rng.randrange(1, 3)):
+                    low = rng.choice([None, *releases])
+                    high = rng.choice([None, *releases, (1, 9, 9)])
+                    if low is not None and high is not None and low >= high:
+                        low = None
+                    ranges.append((low, high))
+                advisories[f"A{number}"] = (ranges, rng.randrange(0, 101))
+            view = _single(releases, advisories, current=rng.choice(releases),
+                           criticality=rng.randrange(1, 6))
+            day = 0
+            plan = plan_upgrades(day, 3, view)
+            self.assertEqual(plan, plan_upgrades(day, 3, view))
+            self.assertEqual(check_plan(day, 3, view, plan), [], (case, view, plan))
+            best = _brute_best(view, ("d", "p"), day)
+            expected = [] if best is None else [{
+                "deployment_id": "d", "package": "p",
+                "version": ".".join(map(str, best[1]))}]
+            self.assertEqual(plan, expected, (case, view))
+
+
 if __name__ == "__main__":
     unittest.main()
