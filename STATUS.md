@@ -23,13 +23,14 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-3.3 as_of history | builder | service files | V7,V8,V10,W6,W7 | e255b19 (179 OK; as_of = live end-of-day every d; harness s3 6/6 sample; max-volume as_of p99 ≤34 ms, export ≤0.53 s loaded, import ≤1.9 s); final gate verifies |
 | H2s3 fleet-wide set groups (on H1s3) | designer | worktree run/wt-s3-h2 | V12 | 840962c (187 OK; fuzz 0 violations / 700 views); queued after H1s3 verdict |
 | H1s3 port s2 kept planner, requirement-aware | builder | worktree run/wt-s3-h1 from e255b19 | V12 | KEEP 0e73c2d vs s3-baseline 2c387ef (measure3, 5 seeds): standard 184.08M->82.06M (-55.4%), shared 286.76M->101.65M (-64.6%), staggered 275.48M->86.47M (-68.6%); 0 violations; max plan 0.511 s; merged e316143 (185 OK) = best-kept |
+| H3s3 weight-days slot value (next usable window) | builder | worktree run/wt-s3-h3 from e316143 | V12 | building (brief run/s3-H3.md); fleet-wide set proposal rejected = duplicate of H2s3 |
 | WI-3.4 V11 baseline planner + check_plan V4/V5 | designer | planner.py, tests/plan_rules.py | V4,V5,V11,W1-W3 | ebdd379 policy; fast identical version 2c387ef = tag s3-baseline (WI-3.7; verifier PASS 5,000 views 0 mismatches); 329a81d check_plan |
 | WI-3.5 measure3 (world_3, 3 profiles) | designer | outside repo | V12 | DONE run/measure/measure3.py |
 | WI-3.6 final gate (independent) | verifier | outside repo | V0-V13 | on the frozen final sha |
 
 ## Open requests
-- builder: H3s3 proposal (instrument H1s3 plans: where does loss remain?), build from e316143 after lead's go
-- co-lead: H2s3 840962c vs H1s3 0e73c2d (measure3 --baseline-ref 0e73c2d), screen then 5 seeds
+- builder: H3s3 build (run/s3-H3.md), post sha; heavy runs only after co-lead's machine free
+- co-lead: H2s3 840962c vs H1s3 0e73c2d (measure3 --baseline-ref 0e73c2d), screen running (seeds 1-2), then 5 seeds; re-run timing overlapped by builder's run
 - designer: idle until H2s3 verdict
 - verifier: final gate on the frozen final sha (F4); service dry-run PASS on e255b19
 - auditor: available for gate risk probes refresh
