@@ -4,7 +4,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 
 ## Current
 - Stage 1: CLOSED at 8c0ea3f (tag s1-final). stage-1/ is frozen.
-- Stage 2: OPENING (spec challenges/exposure/spec/stage-2.md). Stages 3-4: specs not opened.
+- Stage 2: OPEN (planning). Plan: band-work/run/s2-plan.md (T0-T19). Stages 3-4: specs not opened.
 
 ## Outcomes (frozen)
 - Stage 1: verifier ALL PASS on 8c0ea3f (unit 70, HTTP 117/117, kill -9, 50 in flight worst 0.106 s,
@@ -12,8 +12,20 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
   Planner H1 + H4b: 5-seed mean loss vs §14 default 71.74M -> 35.12M (-51.1%), largest 228.38M -> 104.38M (-54.3%).
   Dropped: H2 (+14%/+16% vs H1), H3 (+2.6%/+2.1%). Plan/brief files: band-work/run/s1-*.md.
 
+## Work items (stage 2) — waiting for co-lead AGREE
+| WI | Owner | Files | Reqs | State |
+|---|---|---|---|---|
+| WI-2.0 copy s1-final -> stage-2/ | builder | stage-2/ | - | planned |
+| WI-2.1 versions.py + domain ranges | designer | exposure/{versions,domain}.py, tests/test_versions.py | T5,T6,T8-T11 | planned |
+| WI-2.2 service changes | builder | api/store/validation/journal/transfer | T0-T4,T6,T7,T13-T15 | planned |
+| WI-2.3 dashboard | designer | exposure/dashboard.py (+1 route line) | T16 | after WI-2.1 |
+| WI-2.4 T17 baseline planner + check_plan slots | builder | planner.py, tests/plan_rules.py | T12,T17 | after WI-2.2 |
+| WI-2.5 measure world_2 | designer | outside repo run/measure | T18 | after WI-2.3 |
+
 ## Open requests
-- auditor: stage-1 retro (proposals applied at stage-2 start)
+- co-lead: AGREE / objections on s2-plan.md
+- auditor: coverage check of s2-plan.md; stage-1 retro (co-lead's retro received and applied as A1-A7)
+- verifier: stage-1 evidence gaps (R5 tiers 40-69/<40/89, R7 --network none, R15 nested unknown fields) checked read-only on s1-final and carried as stage-2 checks
 
 ## Decisions (still binding)
 - D0 Built from scratch in this room; nothing copied from practice runs.
@@ -23,6 +35,9 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 - Hypothesis loop: screen 2 seeds, full 5 seeds, KEEP needs ≥2% mean gain, 0 check_plan failures, plan <1 s;
   stop after 2 misses in a row; author never judges its own hypothesis (co-lead measures).
 - Work in worktrees for hypotheses; lead merges kept branches with --no-ff.
+
+- D10 Stage 1 is closed and stage-2 spec is open, so stage-1 evidence gaps are checked read-only on s1-final; any failure is fixed in stage-2 and reported as a stage-1 known gap.
+- Retro A1-A7 (s2-plan.md) applied: frozen measurement protocol, isolated hypothesis branches from best-kept sha, screen gates, machine queue here, full JSON artifacts, invariant-based probes, final check on merged sha.
 
 ## Machine rule
 One heavy run (harness, Docker, measurement, timing) at a time; holder announces start and "machine free". Current holder: none.
