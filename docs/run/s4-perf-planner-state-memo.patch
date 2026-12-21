@@ -1,0 +1,48 @@
+--- a/stage-4/exposure/planner.py	2026-12-21 15:34:58
++++ b/stage-4/exposure/planner.py	2026-12-21 15:34:58
+@@ -924,16 +924,20 @@
+         outside the ranges of all of them together, so one search serves every exposure.
+         """
+         if left == 0:
++            if self._state(dep_id, name) in self.impossible:
++                return []
+             return self._choice(dep_id, name).solutions(0, SET_LIMIT, self._rank(dep_id))
+         stamp = self.stamp.get(dep_id, 0)
+         cached = self.set_cache.get((dep_id, name))
+         if cached is None or cached[0] != stamp:
+-            choice = self._choice(dep_id, name)
+-            signature = choice.signature()
+-            found = [] if signature in self.impossible else choice.solutions(
+-                None, SET_LIMIT, self._rank(dep_id))
+-            if not found:
+-                self.impossible.add(signature)
++            # Deployments running the same versions of the packages in requirements, with the
++            # same plan so far, share what is known about a pair with no set at all.
++            state = self._state(dep_id, name)
++            found = []
++            if state not in self.impossible:
++                found = self._choice(dep_id, name).solutions(None, SET_LIMIT, self._rank(dep_id))
++                if not found:
++                    self.impossible.add(state)
+             cached = self.set_cache[(dep_id, name)] = (stamp, found)
+         fitting = [s for s in cached[1] if _new_slots(s, self.used_slots) <= left]
+         if fitting or not cached[1]:
+@@ -947,6 +951,18 @@
+             self.too_costly[(dep_id, name)] = (stamp, left)
+         return fitting
+ 
++    def _state(self, dep_id, name):
++        """What a search for the closing sets of a pair depends on."""
++        ranges = None
++        for _, _, advisory_id in self.pairs[name][dep_id][0]:
++            advisory_ranges = self.advisories[advisory_id]["ranges"]
++            ranges = advisory_ranges if ranges is None else _intersect(ranges, advisory_ranges)
++        return (name, frozenset(ranges),
++                tuple(sorted(item for item in self.deployments[dep_id]["packages"].items()
++                             if item[0] in self.constrained)),
++                tuple(sorted(item for item in self.planned.get(dep_id, {}).items()
++                             if item[0] in self.constrained)))
++
+     def requirements_on(self, name, version):
+         """What a release requires, as {required name: (introduced, fixed)}."""
+         key = (name, version)

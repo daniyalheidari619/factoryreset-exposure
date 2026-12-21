@@ -1,0 +1,1 @@
+revision=d2130aba38a728535a3393a1d65fd9233d8c0bb6 standard_candidate_mean_loss=82057703.2 standard_baseline_mean_loss=184077709.2 standard_delta=-1.0202e+08 shared_candidate_mean_loss=101650867.6 shared_baseline_mean_loss=286764930.8 shared_delta=-1.85114e+08 staggered_candidate_mean_loss=86473111.6 staggered_baseline_mean_loss=275479027.2 staggered_delta=-1.89006e+08 failures=0

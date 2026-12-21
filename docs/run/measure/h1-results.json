@@ -1,0 +1,291 @@
+{
+  "baseline_commit": "42881803dafecc7cdfb31349beac8bf0795511c3",
+  "baseline_ref": "s1-baseline",
+  "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+  "failures": [],
+  "profiles": [
+    "default",
+    "largest"
+  ],
+  "revision": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+  "scores": {
+    "baseline": {
+      "mean_loss": 150062661.1,
+      "runs": [
+        {
+          "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+          "days": 90,
+          "http_calls": 5206,
+          "loss": 71929400,
+          "policy_commit": "42881803dafecc7cdfb31349beac8bf0795511c3",
+          "policy_ref": "s1-baseline",
+          "profile": "default",
+          "seed": 1,
+          "service_revision": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "slowest_http_seconds": 0.023629,
+          "status": "ok"
+        },
+        {
+          "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+          "days": 90,
+          "http_calls": 5205,
+          "loss": 71666129,
+          "policy_commit": "42881803dafecc7cdfb31349beac8bf0795511c3",
+          "policy_ref": "s1-baseline",
+          "profile": "default",
+          "seed": 2,
+          "service_revision": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "slowest_http_seconds": 0.009038,
+          "status": "ok"
+        },
+        {
+          "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+          "days": 90,
+          "http_calls": 5205,
+          "loss": 79355806,
+          "policy_commit": "42881803dafecc7cdfb31349beac8bf0795511c3",
+          "policy_ref": "s1-baseline",
+          "profile": "default",
+          "seed": 3,
+          "service_revision": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "slowest_http_seconds": 0.011064,
+          "status": "ok"
+        },
+        {
+          "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+          "days": 90,
+          "http_calls": 5337,
+          "loss": 65829032,
+          "policy_commit": "42881803dafecc7cdfb31349beac8bf0795511c3",
+          "policy_ref": "s1-baseline",
+          "profile": "default",
+          "seed": 4,
+          "service_revision": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "slowest_http_seconds": 0.009706,
+          "status": "ok"
+        },
+        {
+          "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+          "days": 90,
+          "http_calls": 5132,
+          "loss": 69922675,
+          "policy_commit": "42881803dafecc7cdfb31349beac8bf0795511c3",
+          "policy_ref": "s1-baseline",
+          "profile": "default",
+          "seed": 5,
+          "service_revision": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "slowest_http_seconds": 0.089083,
+          "status": "ok"
+        },
+        {
+          "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+          "days": 180,
+          "http_calls": 10955,
+          "loss": 237703958,
+          "policy_commit": "42881803dafecc7cdfb31349beac8bf0795511c3",
+          "policy_ref": "s1-baseline",
+          "profile": "largest",
+          "seed": 1,
+          "service_revision": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "slowest_http_seconds": 0.028902,
+          "status": "ok"
+        },
+        {
+          "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+          "days": 180,
+          "http_calls": 10709,
+          "loss": 183097991,
+          "policy_commit": "42881803dafecc7cdfb31349beac8bf0795511c3",
+          "policy_ref": "s1-baseline",
+          "profile": "largest",
+          "seed": 2,
+          "service_revision": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "slowest_http_seconds": 0.013081,
+          "status": "ok"
+        },
+        {
+          "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+          "days": 180,
+          "http_calls": 11020,
+          "loss": 245860043,
+          "policy_commit": "42881803dafecc7cdfb31349beac8bf0795511c3",
+          "policy_ref": "s1-baseline",
+          "profile": "largest",
+          "seed": 3,
+          "service_revision": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "slowest_http_seconds": 0.070921,
+          "status": "ok"
+        },
+        {
+          "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+          "days": 180,
+          "http_calls": 11185,
+          "loss": 242927172,
+          "policy_commit": "42881803dafecc7cdfb31349beac8bf0795511c3",
+          "policy_ref": "s1-baseline",
+          "profile": "largest",
+          "seed": 4,
+          "service_revision": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "slowest_http_seconds": 0.07579,
+          "status": "ok"
+        },
+        {
+          "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+          "days": 180,
+          "http_calls": 10965,
+          "loss": 232334405,
+          "policy_commit": "42881803dafecc7cdfb31349beac8bf0795511c3",
+          "policy_ref": "s1-baseline",
+          "profile": "largest",
+          "seed": 5,
+          "service_revision": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "slowest_http_seconds": 0.132325,
+          "status": "ok"
+        }
+      ]
+    },
+    "revision": {
+      "mean_loss": 80361801.6,
+      "runs": [
+        {
+          "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+          "days": 90,
+          "http_calls": 5110,
+          "loss": 45985099,
+          "policy_commit": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "policy_ref": "candidate",
+          "profile": "default",
+          "seed": 1,
+          "service_revision": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "slowest_http_seconds": 0.030344,
+          "status": "ok"
+        },
+        {
+          "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+          "days": 90,
+          "http_calls": 5096,
+          "loss": 36664172,
+          "policy_commit": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "policy_ref": "candidate",
+          "profile": "default",
+          "seed": 2,
+          "service_revision": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "slowest_http_seconds": 0.014893,
+          "status": "ok"
+        },
+        {
+          "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+          "days": 90,
+          "http_calls": 5067,
+          "loss": 43090198,
+          "policy_commit": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "policy_ref": "candidate",
+          "profile": "default",
+          "seed": 3,
+          "service_revision": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "slowest_http_seconds": 0.023647,
+          "status": "ok"
+        },
+        {
+          "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+          "days": 90,
+          "http_calls": 5196,
+          "loss": 36830499,
+          "policy_commit": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "policy_ref": "candidate",
+          "profile": "default",
+          "seed": 4,
+          "service_revision": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "slowest_http_seconds": 0.00588,
+          "status": "ok"
+        },
+        {
+          "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+          "days": 90,
+          "http_calls": 5036,
+          "loss": 32424293,
+          "policy_commit": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "policy_ref": "candidate",
+          "profile": "default",
+          "seed": 5,
+          "service_revision": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "slowest_http_seconds": 0.018495,
+          "status": "ok"
+        },
+        {
+          "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+          "days": 180,
+          "http_calls": 10633,
+          "loss": 146124193,
+          "policy_commit": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "policy_ref": "candidate",
+          "profile": "largest",
+          "seed": 1,
+          "service_revision": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "slowest_http_seconds": 0.103884,
+          "status": "ok"
+        },
+        {
+          "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+          "days": 180,
+          "http_calls": 10368,
+          "loss": 91704660,
+          "policy_commit": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "policy_ref": "candidate",
+          "profile": "largest",
+          "seed": 2,
+          "service_revision": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "slowest_http_seconds": 0.017952,
+          "status": "ok"
+        },
+        {
+          "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+          "days": 180,
+          "http_calls": 10742,
+          "loss": 148559223,
+          "policy_commit": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "policy_ref": "candidate",
+          "profile": "largest",
+          "seed": 3,
+          "service_revision": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "slowest_http_seconds": 0.03171,
+          "status": "ok"
+        },
+        {
+          "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+          "days": 180,
+          "http_calls": 10642,
+          "loss": 103638992,
+          "policy_commit": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "policy_ref": "candidate",
+          "profile": "largest",
+          "seed": 4,
+          "service_revision": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "slowest_http_seconds": 0.100742,
+          "status": "ok"
+        },
+        {
+          "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+          "days": 180,
+          "http_calls": 10600,
+          "loss": 118596687,
+          "policy_commit": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "policy_ref": "candidate",
+          "profile": "largest",
+          "seed": 5,
+          "service_revision": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "slowest_http_seconds": 0.043009,
+          "status": "ok"
+        }
+      ]
+    }
+  },
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "status": "ok"
+}

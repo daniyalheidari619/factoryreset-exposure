@@ -1,0 +1,24 @@
+{
+  "workspace": "/Users/daniyalheidari/dark-factory",
+  "sessions": 2,
+  "models": {
+    "claude-opus-5-5": {
+      "input": 2562,
+      "cache_write": 2267761,
+      "cache_read": 411094426,
+      "output": 470352,
+      "first": "2026-12-21T00:03:13.345Z",
+      "last": "2026-12-21T18:19:36.294Z",
+      "sessions": 1
+    },
+    "claude-sonnet-5-5": {
+      "input": 1722,
+      "cache_write": 3372484,
+      "cache_read": 387971746,
+      "output": 899078,
+      "first": "2026-12-21T00:05:47.412Z",
+      "last": "2026-12-21T17:53:28.231Z",
+      "sessions": 1
+    }
+  }
+}

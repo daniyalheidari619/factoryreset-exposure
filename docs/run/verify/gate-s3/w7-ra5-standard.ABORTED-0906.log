@@ -1,0 +1,11 @@
+PASS container A started
+PASS container A healthy
+PASS corpus is 180 days
+PASS world_3 standard seed 1 played and audited
+PASS POST /plans max under 1 s (standard)
+loss 375227431 days 180 plan_max 0.5802
+PASS pre-kill captures all 200
+PASS export A 200
+PASS export A under 1 s (quiet)
+PASS docker kill -s KILL A after last plan day
+PASS docker start A

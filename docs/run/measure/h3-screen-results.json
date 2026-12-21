@@ -1,0 +1,274 @@
+{
+  "baseline_commit": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+  "baseline_ref": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+  "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+  "failures": [],
+  "profiles": [
+    "default",
+    "largest"
+  ],
+  "revision": "0105d724e7f27400f4f19fc9c9bf92b0d4c974f9",
+  "scores": {
+    "baseline": {
+      "by_profile": {
+        "default": {
+          "mean_loss": 41324635.5,
+          "runs": [
+            {
+              "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+              "days": 90,
+              "http_calls": 5110,
+              "loss": 45985099,
+              "plan_seconds_max": 0.017934,
+              "policy_commit": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+              "policy_ref": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+              "profile": "default",
+              "seed": 1,
+              "service_revision": "0105d724e7f27400f4f19fc9c9bf92b0d4c974f9",
+              "slowest_http_seconds": 0.041178,
+              "status": "ok"
+            },
+            {
+              "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+              "days": 90,
+              "http_calls": 5096,
+              "loss": 36664172,
+              "plan_seconds_max": 0.005459,
+              "policy_commit": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+              "policy_ref": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+              "profile": "default",
+              "seed": 2,
+              "service_revision": "0105d724e7f27400f4f19fc9c9bf92b0d4c974f9",
+              "slowest_http_seconds": 0.0156,
+              "status": "ok"
+            }
+          ]
+        },
+        "largest": {
+          "mean_loss": 118914426.5,
+          "runs": [
+            {
+              "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+              "days": 180,
+              "http_calls": 10633,
+              "loss": 146124193,
+              "plan_seconds_max": 0.024213,
+              "policy_commit": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+              "policy_ref": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+              "profile": "largest",
+              "seed": 1,
+              "service_revision": "0105d724e7f27400f4f19fc9c9bf92b0d4c974f9",
+              "slowest_http_seconds": 0.02421,
+              "status": "ok"
+            },
+            {
+              "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+              "days": 180,
+              "http_calls": 10368,
+              "loss": 91704660,
+              "plan_seconds_max": 0.015291,
+              "policy_commit": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+              "policy_ref": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+              "profile": "largest",
+              "seed": 2,
+              "service_revision": "0105d724e7f27400f4f19fc9c9bf92b0d4c974f9",
+              "slowest_http_seconds": 0.074741,
+              "status": "ok"
+            }
+          ]
+        }
+      },
+      "runs": [
+        {
+          "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+          "days": 90,
+          "http_calls": 5110,
+          "loss": 45985099,
+          "plan_seconds_max": 0.017934,
+          "policy_commit": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "policy_ref": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "profile": "default",
+          "seed": 1,
+          "service_revision": "0105d724e7f27400f4f19fc9c9bf92b0d4c974f9",
+          "slowest_http_seconds": 0.041178,
+          "status": "ok"
+        },
+        {
+          "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+          "days": 90,
+          "http_calls": 5096,
+          "loss": 36664172,
+          "plan_seconds_max": 0.005459,
+          "policy_commit": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "policy_ref": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "profile": "default",
+          "seed": 2,
+          "service_revision": "0105d724e7f27400f4f19fc9c9bf92b0d4c974f9",
+          "slowest_http_seconds": 0.0156,
+          "status": "ok"
+        },
+        {
+          "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+          "days": 180,
+          "http_calls": 10633,
+          "loss": 146124193,
+          "plan_seconds_max": 0.024213,
+          "policy_commit": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "policy_ref": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "profile": "largest",
+          "seed": 1,
+          "service_revision": "0105d724e7f27400f4f19fc9c9bf92b0d4c974f9",
+          "slowest_http_seconds": 0.02421,
+          "status": "ok"
+        },
+        {
+          "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+          "days": 180,
+          "http_calls": 10368,
+          "loss": 91704660,
+          "plan_seconds_max": 0.015291,
+          "policy_commit": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "policy_ref": "a9a527d00fb6660fa0ab87096d5efcfebf788f86",
+          "profile": "largest",
+          "seed": 2,
+          "service_revision": "0105d724e7f27400f4f19fc9c9bf92b0d4c974f9",
+          "slowest_http_seconds": 0.074741,
+          "status": "ok"
+        }
+      ]
+    },
+    "revision": {
+      "by_profile": {
+        "default": {
+          "mean_loss": 42411852,
+          "runs": [
+            {
+              "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+              "days": 90,
+              "http_calls": 5111,
+              "loss": 47249952,
+              "plan_seconds_max": 0.018535,
+              "policy_commit": "0105d724e7f27400f4f19fc9c9bf92b0d4c974f9",
+              "policy_ref": "candidate",
+              "profile": "default",
+              "seed": 1,
+              "service_revision": "0105d724e7f27400f4f19fc9c9bf92b0d4c974f9",
+              "slowest_http_seconds": 0.018899,
+              "status": "ok"
+            },
+            {
+              "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+              "days": 90,
+              "http_calls": 5118,
+              "loss": 37573752,
+              "plan_seconds_max": 0.007008,
+              "policy_commit": "0105d724e7f27400f4f19fc9c9bf92b0d4c974f9",
+              "policy_ref": "candidate",
+              "profile": "default",
+              "seed": 2,
+              "service_revision": "0105d724e7f27400f4f19fc9c9bf92b0d4c974f9",
+              "slowest_http_seconds": 0.061721,
+              "status": "ok"
+            }
+          ]
+        },
+        "largest": {
+          "mean_loss": 121404135.5,
+          "runs": [
+            {
+              "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+              "days": 180,
+              "http_calls": 10645,
+              "loss": 149331443,
+              "plan_seconds_max": 0.027015,
+              "policy_commit": "0105d724e7f27400f4f19fc9c9bf92b0d4c974f9",
+              "policy_ref": "candidate",
+              "profile": "largest",
+              "seed": 1,
+              "service_revision": "0105d724e7f27400f4f19fc9c9bf92b0d4c974f9",
+              "slowest_http_seconds": 0.029078,
+              "status": "ok"
+            },
+            {
+              "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+              "days": 180,
+              "http_calls": 10425,
+              "loss": 93476828,
+              "plan_seconds_max": 0.016186,
+              "policy_commit": "0105d724e7f27400f4f19fc9c9bf92b0d4c974f9",
+              "policy_ref": "candidate",
+              "profile": "largest",
+              "seed": 2,
+              "service_revision": "0105d724e7f27400f4f19fc9c9bf92b0d4c974f9",
+              "slowest_http_seconds": 0.016185,
+              "status": "ok"
+            }
+          ]
+        }
+      },
+      "runs": [
+        {
+          "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+          "days": 90,
+          "http_calls": 5111,
+          "loss": 47249952,
+          "plan_seconds_max": 0.018535,
+          "policy_commit": "0105d724e7f27400f4f19fc9c9bf92b0d4c974f9",
+          "policy_ref": "candidate",
+          "profile": "default",
+          "seed": 1,
+          "service_revision": "0105d724e7f27400f4f19fc9c9bf92b0d4c974f9",
+          "slowest_http_seconds": 0.018899,
+          "status": "ok"
+        },
+        {
+          "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+          "days": 90,
+          "http_calls": 5118,
+          "loss": 37573752,
+          "plan_seconds_max": 0.007008,
+          "policy_commit": "0105d724e7f27400f4f19fc9c9bf92b0d4c974f9",
+          "policy_ref": "candidate",
+          "profile": "default",
+          "seed": 2,
+          "service_revision": "0105d724e7f27400f4f19fc9c9bf92b0d4c974f9",
+          "slowest_http_seconds": 0.061721,
+          "status": "ok"
+        },
+        {
+          "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+          "days": 180,
+          "http_calls": 10645,
+          "loss": 149331443,
+          "plan_seconds_max": 0.027015,
+          "policy_commit": "0105d724e7f27400f4f19fc9c9bf92b0d4c974f9",
+          "policy_ref": "candidate",
+          "profile": "largest",
+          "seed": 1,
+          "service_revision": "0105d724e7f27400f4f19fc9c9bf92b0d4c974f9",
+          "slowest_http_seconds": 0.029078,
+          "status": "ok"
+        },
+        {
+          "checker_commit": "6e783967aa3a1e07585447a646dc38d18e32c679",
+          "days": 180,
+          "http_calls": 10425,
+          "loss": 93476828,
+          "plan_seconds_max": 0.016186,
+          "policy_commit": "0105d724e7f27400f4f19fc9c9bf92b0d4c974f9",
+          "policy_ref": "candidate",
+          "profile": "largest",
+          "seed": 2,
+          "service_revision": "0105d724e7f27400f4f19fc9c9bf92b0d4c974f9",
+          "slowest_http_seconds": 0.016185,
+          "status": "ok"
+        }
+      ]
+    }
+  },
+  "seeds": [
+    1,
+    2
+  ],
+  "status": "ok"
+}

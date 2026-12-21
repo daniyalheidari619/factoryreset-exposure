@@ -1,0 +1,27 @@
+PASS container A started
+PASS container A healthy
+PASS corpus is 180 days
+PASS world_3 standard seed 1 played and audited
+PASS POST /plans max under 1 s (standard)
+loss 375227431 days 180 plan_max 0.5979
+PASS pre-kill captures all 200
+PASS export A 200
+PASS export A under 1 s (quiet)
+PASS docker kill -s KILL A after last plan day
+PASS docker start A
+PASS container A healthy after kill -9
+PASS RA5 as_of reads byte-identical after kill -9 (720 reads)
+PASS container B started
+PASS container B healthy
+PASS import into B 204/200
+PASS import under 10 s
+PASS imported B as_of reads byte-identical to A (720 reads)
+PASS latency exposures day 0 limit 500 < 1 s
+PASS latency exposures mid limit 500 < 1 s
+PASS latency exposures last limit 500 < 1 s
+PASS latency summary day 0 < 1 s
+PASS latency summary mid < 1 s
+PASS latency deployment day 0 < 1 s
+PASS latency deployment mid < 1 s
+W7 standard seed 1 worst read 0.0573 s, plan max 0.5979 s, export 0.6219 s, import 7.3438 s
+TOTAL fails=0

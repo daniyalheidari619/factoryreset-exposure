@@ -1,0 +1,12 @@
+# Stage 1 amendments from auditor coverage check (added to s1-plan.md as R34-R39)
+
+R34 §3 "The service takes the day from the request and never from its own clock." Overdue, weights, windows and the planner use accepted days only; after reset the highest accepted day is 0.
+R35 §3/§4/§5 Id grammar everywhere: team_id, deployment_id, advisory_id match ^[A-Za-z0-9_.:-]{1,64}$ in reset, /tokens, /advisories bodies → else 422; tokens non-empty strings (empty token → 422). A malformed id in a PATH is 404 not_found (unknown id). Malformed `deployment_id` query value or `after` ids → 422.
+R36 §4/§9 GET /exposures order: token → permission → query validation (limit, after, deployment_id grammar) → 422 first; then the deployment_id lookup (unknown / other team's → 404). So bad limit + unknown deployment = 422.
+R37 §12 Idempotency details: "same body" = same parsed JSON (canonical: sorted keys, no whitespace), so reordered keys/whitespace replay. Store per (caller, key): method + path + canonical body + response. Caller = "feed" | "scanner" | "ops" | team_id (keys survive token change). Responses decided before the key step (401, 403, path 404, body/header 422) are NOT stored; responses after it (stale_time, already_*, unknown_release, token_taken, /tokens unknown-team 404, success) ARE stored and replayed.
+R38 §13 Export HMAC key is a fixed constant in source (same across builds, containers, restarts); document carries a format version; verify export → import into a second, separately started container and after restart.
+R39 §11/§1 Summary: overdue = count of open exposures with overdue true; exploited_open = count of open exposures with exploited true; risk = sum of weights on the highest accepted day. Rule 4 is must-fill: while slots remain, if any (deployment in window, package it runs, not yet upgraded in this plan) has a released newer version outside the ranges of some OPEN exposure's advisory on that pair, the plan must add an upgrade; non-closing upgrades are optional. Every hypothesis revision must pass a per-plan rule-3/rule-4 check, not only lower loss.
+
+Work items:
+WI-1.4 builder — R34, R35, R36, R37, R38, R39 (summary part). Same files as WI-1.1; fold into WI-1.1 if not yet committed.
+WI-1.5 designer — R39 (rule-4 must-fill) as unit tests on planner.py + a reusable rule-3/4 checker function check_plan(day, slots, view, upgrades) -> list of violations in stage-1/tests/plan_rules.py, used by measurement (WI-1.3) on every plan.
