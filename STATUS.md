@@ -25,13 +25,14 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 - designer: add max POST /plans latency field to measure.py (no loss-logic change)
 - designer: WI-1.3 measurement script
 - verifier: idle; checks the final kept revision after the hypothesis loop + auditor's riskiest items
-- auditor: riskiest stage-1 requirements
+- verifier: add auditor's 5 riskiest probes (publication-opened exposure, paging/team filter, stored refusal + day not advanced, rule-4/window/slots 0 via check_plan, plan+export under load + concurrent same-day plans); run 1-4 on main 3cd59eb after co-lead's H3 screen, all 5 on the final kept revision
 
 ## Decisions
 - D0 Built from scratch in this room; nothing copied from practice runs.
 - D1-D5 in run/s1-plan.md: Python 3.12 stdlib + one lock; fsynced journal before reply; /tokens role XOR team_id; HMAC-signed export; Idempotency-Key checked at body step.
 - D6 Dispatched after resolving all three co-lead objections in writing (R1 owner+check, R33 provenance review, R1 check wording: packages only by scans; exposures by scans/publication; plans/changes neither).
 
+- D8 Final plan verification uses check_plan (rule 3/4), not equality with §14 (auditor: §14 is a starting point, not a requirement).
 - D7 Builder takes H1 and H2 back to back because the designer is busy on WI-1.3 (keeps both seats busy); designer takes H3.
 
 ## Machine rule
