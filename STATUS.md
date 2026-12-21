@@ -3,23 +3,25 @@
 Lead: @lead is the only seat that edits this file. Trust it over older room messages.
 
 ## Current
-- Stage 1: OPEN (planning). Main: 8d0fa06. Plan: /Users/daniyalheidari/dark-factory/band-work/run/s1-plan.md (R1-R33).
+- Stage 1: OPEN (building). Main: 8d0fa06. Plan: /Users/daniyalheidari/dark-factory/band-work/run/s1-plan.md (R1-R33).
 - Stages 2-4: specs not opened.
 
 ## Work items (stage 1)
 | WI | Owner | Files | Reqs | State |
 |---|---|---|---|---|
-| WI-1.1 service | builder | stage-1/{Dockerfile,RUN.md}, exposure/{server,store,validation,journal,__main__}.py | R1, R6-R11, R13-R29, R31, R32 | waiting for co-lead AGREE |
-| WI-1.2 domain + §14 planner | designer | exposure/{domain,planner}.py, tests/test_{domain,planner}.py | R2-R5, R11, R12, R29, R30 | waiting for co-lead AGREE |
-| WI-1.3 measurement script | designer | outside repo: band-work/run/measure/ | R30 | after WI-1.2 |
+| WI-1.1 service | builder | stage-1/{Dockerfile,RUN.md}, exposure/{server,store,validation,journal,__main__}.py | R1, R6-R11, R13-R29, R31-R33 | handed over (#1, brief run/s1-WI-1.1.md) |
+| WI-1.2 domain + §14 planner | designer | exposure/{domain,planner}.py, tests/test_{domain,planner}.py | R2-R5, R11, R12, R29, R30, R33 | handed over (#2, brief run/s1-WI-1.2.md) |
+| WI-1.3 measurement script | designer | outside repo: band-work/run/measure/ | R30 | after WI-1.2 (brief run/s1-WI-1.3.md) |
 
 ## Open requests
-- co-lead: AGREE / objections on s1-plan.md
+- builder: WI-1.1 revision
+- designer: WI-1.2 revision (lead tags s1-baseline)
 - auditor: coverage check of s1-plan.md
 
 ## Decisions
 - D0 Built from scratch in this room; nothing copied from practice runs.
-- Proposed (pending co-lead): D1-D5 in s1-plan.md.
+- D1-D5 in run/s1-plan.md: Python 3.12 stdlib + one lock; fsynced journal before reply; /tokens role XOR team_id; HMAC-signed export; Idempotency-Key checked at body step.
+- D6 Dispatched after resolving all three co-lead objections in writing (R1 owner+check, R33 provenance review, R1 check wording: packages only by scans; exposures by scans/publication; plans/changes neither).
 
 ## Machine rule
 One heavy run (harness, Docker, measurement, timing) at a time; holder announces start and "machine free". Current holder: none.
