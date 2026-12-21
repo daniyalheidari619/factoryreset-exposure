@@ -27,11 +27,11 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | H2s2 slot-level greedy | builder | worktree run/wt-s2-h2 from s2-baseline | T18 | KEEP 148313d vs H1s2: default 28.31M->24.14M (-14.7%), largest 70.09M->59.93M (-14.5%), 0 failures, plan max 0.041 s; merged 315809a (113 OK) = best-kept |
 | H3s2 freeze-aware urgency | designer | worktree run/wt-s2-h3 | T18 | DROP d3c158a: screen vs 315809a default +0.84%, largest +0.63% (miss 1) |
 | H4s2 deadline-crossing boost | builder | worktree run/wt-s2-h4 from 315809a | T18 | KEEP 7478ee1 vs H2s2: default 24.14M->22.96M (-4.9%), largest 59.93M->58.13M (-3.0%), 0 failures; merged 232ed4e (118 OK) = best-kept |
-| H5s2 exact deadline ratio (on H4s2) | designer | worktree run/wt-s2-h5 from 232ed4e | T18 | building (brief run/s2-H5.md) |
+| H5s2 exact deadline ratio (on H4s2) | designer | worktree run/wt-s2-h5 from 232ed4e | T18 | 1cfc8bf (branch s2-h5 on 232ed4e; 120 OK); co-lead screening |
 
 ## Open requests
 - builder: WI-2.4 sha (tag s2-baseline)
-- designer: H5s2 sha
+- designer: idle until H5s2 verdict
 - co-lead: H5s2 screen vs 232ed4e when posted
 - builder: review designer's route seam 7376281
 - verifier: T20-T25 probes + coverage-s2.md update; final stage-2 gate on the final main (after WI-2.6 + hypothesis loop) on the WI-2.4 sha (plans, stage-1 import, R1-R39, kill -9, xfer, refusal replay, load, network none, harness)
