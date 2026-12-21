@@ -121,6 +121,16 @@ Create one room with all six seats, then post one message to `@lead` with the sp
 - **Routine check-ins paused for the judged run:** to keep the dispatch the only scheduled input, the 30-minute check-in routine (above) was paused. In hindsight that removed the factory's only self-wake. All five stalls above are that gap; with the routine on, each would have ended within 30 minutes without a person.
 - **Sharing the machine:** a video render for the submission ran on the same 8 GB laptop during stage 3 and pushed the load to 18–24, which caused the one timing FAIL. The band's machine rule (one heavy run at a time) covers seats, not the owner. Keep the band's machine to the band.
 
+## What the next version changes
+
+All five content-free notices in the judged run were the same gap: a seat that stops for an outside reason (a usage limit, a wait, a dead runtime) is never woken again, because Band wakes a seat only on a new message. These are the fixes, in the order they would have mattered. None of them was in the judged run; the mandates in `mandates/` are exactly the ones the seats ran.
+
+1. **Usage-limit resets.** When a seat's turn fails on a usage limit (the lead at 06:58), the co-lead records the reset time from the error and re-mentions that seat once the window has reset, with "resume from STATUS.md and your queued messages". No person posts anything.
+2. **Watchdog for idle stalls.** At dispatch the lead starts a small script on the host that reads the room every 10 minutes. If no seat has had an active turn for 30 minutes while STATUS.md still has open work, it mentions the lead with the same content-free resume line. This would have ended all five stalls (07:00, 08:31, 09:04, 16:20, 18:20) within 30 minutes, with the factory still dark.
+3. **Seats that wait keep their turn.** A seat waiting on a condition (machine load below a threshold, a measurement to finish) re-checks on a timer inside its turn instead of ending the turn and relying on someone to wake it.
+4. **Internet drops and dead runtimes.** The same watchdog checks each seat's Band runtime. When the connection comes back after a drop, or a runtime shows "startup failed" (the auditor at 08:25), it runs `band restart` for that seat only and then re-mentions it. That is the step the owner did by hand in the judged run.
+5. **An always-on host.** Run the band on a machine that does not sleep and has a wired or stable connection (a small cloud VM or a desktop on mains power), not a laptop on a phone hotspot. That takes sleep, battery and network drops out of the picture and keeps the owner's other work, such as the video render that caused the one timing FAIL, off the band's machine.
+
 ## Measured cost and time
 
 Judged run, 21 Dec (dispatch 02:03 local). Claude figures are Band's list-price estimate for the judged room (`band usage rooms`), paid by a Claude Max subscription; OpenCode figures are `opencode stats` for the day, metered at $0 on the flat-rate Go plan.
