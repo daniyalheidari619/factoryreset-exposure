@@ -25,14 +25,15 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-4.3 starting policy (fast) + check_plan | designer | planner.py, plan_rules.py, test_planner.py | X16,X11 | PASS f7efde5 = tag s4-baseline (confirmed): plans byte-identical to 2c387ef on 4,500 no-acceptance views; rule-4 negatives caught; world_4 max timing in first measure4 run |
 | WI-4.4 measure4 | designer | outside repo | X17 | DONE run/measure/measure4.py (smoke 90 plans checked, max 0.072 s); full baseline run after WI-4.1 |
 | H1s4 port H1s3 + stage-4 rules | designer | worktree run/wt-s4-h1 from f7efde5 | X17 | 1131757 (214 OK; max plan 0.159 s); screen PASS (2 seeds): -40.9 % std, -55.1 % shared, -53.6 % stag, -51.3 % interrupted; 0 violations; max plan 0.905 s (risk); 5-seed run in progress |
-| H2s4 bounded joint choice (singles + sets) under slot budget | designer | worktree run/wt-s4-h2 from 1131757 | X17 | 46040d2 (215 OK); builder overlay at largest std: 0.53 s, loss 543.0M vs H1s4 467.2M (one quarter, not a verdict); co-lead screens after H1s4 verdict |
+| H2s4 bounded joint choice (singles + sets) under slot budget | designer | worktree run/wt-s4-h2 from 1131757 | X17 | 46040d2 (215 OK); builder overlay at largest std: 0.53 s, loss 543.0M vs H1s4 467.2M (one quarter, not a verdict); queue #2 after H1s4 verdict |
 | WI-4.7 POST /plans service-side perf (X15) | builder | worktree run/wt-s4-perf from 81e805d; store/history/api | X15 | profiled: service side 0.01-0.05 s; planner 0.27-0.73 s at largest (load 5-6). No s4-perf commit. D26: identity memo (patch run/s4-perf-planner-state-memo.patch, 0.76->0.60 s, 0 diffs/270 calls) on main after H1s4 KEEP; H3s4 cap/prune (builder) |
+| H3s4 shared closing-set searches by state, newest first, pair-local prune (no cap) | builder | s4-h3 (memo + H1s4) | X17, X15 | cca2255 (251 OK; fuzz 16k 0 viol.; worst plan <= 0.30 s largest); queue #1 after H1s4 verdict |
 | WI-4.5/4.6 probes, final gate | verifier | outside repo | X0-X18 | coverage-s4.md being prepared |
 
 ## Open requests
-- builder: memo after H1s4 verdict; H3s4 on s4-h3 = shared/pruned searches without skipping sets (rule 4 safe)
+- builder: idle until verdicts (memo patch only if H3s4 DROP and H1s4 KEEP)
 - designer: H2s4 build (<=0.3 s best of 3, deterministic work cap)
-- co-lead: measure H1s4 1131757 vs s4-baseline (screen 2 seeds, then 5), G1/G3
+- co-lead: H1s4 5-seed verdict; then H3s4 cca2255, then H2s4 46040d2 (vs 1131757 if H1s4 KEEP, else vs s4-baseline)
 - verifier: write X5-X7, X12, X16, X18 timeline content probes after co-lead machine free (G3: ran light probes during co-lead's run)
 - auditor: coverage done (X19 retry contract added)
 
