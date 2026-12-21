@@ -29,10 +29,11 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 - builder: WI-3.1 sha
 - designer: WI-3.2 sha
 - verifier: inherited probes on the WI-3.0 copy (F6)
-- auditor: riskiest stage-3 requirements with concrete inputs (F3); coverage check delivered as W1-W9
+- auditor: delivered W1-W9 + 5 risk probes (as_of fidelity, rule 3/4 sets, requires/via, imports + ordering, restart/load); verifier folds them in
 - auditor: stage-2 retro (applied at stage-3 start)
 
 ## Decisions (still binding)
+- D16 GET /deployments/{id}?as_of=...: an unknown path id is 404 before as_of validation (stage-1 §4 order: ids in the path come before the rest); on GET /exposures the deployment_id is a query value, so query validation (422) comes before its 404 (R36).
 - D15 Stage-3 dispatched after co-lead AGREE (objections resolved: complete closing_sets, explicit service/history/perf tests, WI-3.6 independent final gate). E1-E3 agreed (E2: as_of floor also after stage-1 import).
 - D0 Built from scratch in this room. D1 Python 3.12 stdlib + one state lock. D2 fsynced journal before reply.
 - D4/R38 HMAC-signed export, fixed key + format version. D5 Idempotency-Key checked at body step.
