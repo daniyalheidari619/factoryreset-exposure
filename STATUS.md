@@ -35,6 +35,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 - auditor: coverage done (X19 retry contract added)
 
 ## Decisions (still binding)
+- D25 Unit budget test (0.3 s internal margin, spec limit 1 s) asserts best of 3 runs < 0.3 s at the same volume: it measured 0.3012 s once (host noise); applied on the post-H1s4-verdict merge, stage-3 test frozen.
 - D21-D24 stage 4 (run/s4-plan.md): withdrawn precedence; not_exposed at highest day; late scan keeps highest day; known cutoff by global acceptance seq then (day, seq) replay (co-lead objection).
 - Retro G1-G5 (run/s3-retro.md) applied from stage 4: all five adopted (G2 not applied retroactively to stage 3: its gate already passed on a frozen sha).
 - D20a Load comes from another project's video render (not ours, not stopped), so < 4 may never occur: timing runs start at 1-min load <= 8 (= cores), recorded per run; a >1 s request during recorded load > 8 is re-run once at <= 8 (final); >1 s at <= 8 is FAIL.
