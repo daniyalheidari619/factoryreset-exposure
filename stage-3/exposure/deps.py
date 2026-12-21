@@ -56,7 +56,11 @@ def via(packages, requires_of):
     return result
 
 
-def allowed(packages, upgrades, requires_of):
+def _release_keys(releases, package):
+    return {_release_key(release) for release in releases.get(package, ())}
+
+
+def allowed(packages, upgrades, requires_of, releases=None):
     """Whether a simultaneous upgrade set obeys stage-3 dependency rule 3.
 
     Requirements are checked when their source package is upgraded, or when
@@ -66,6 +70,11 @@ def allowed(packages, upgrades, requires_of):
     if not isinstance(packages, Mapping) or not isinstance(upgrades, Mapping):
         return False
     if any(name not in packages for name in upgrades):
+        return False
+    if releases is not None and any(
+        version not in _release_keys(releases, name)
+        for name, version in upgrades.items()
+    ):
         return False
 
     final = dict(packages)
@@ -78,7 +87,11 @@ def allowed(packages, upgrades, requires_of):
             if not source_changed and target not in changed:
                 continue
             target_version = final.get(target)
-            if target_version is None or not _contains(target_version, version_range):
+            if (
+                target_version is None
+                or not _contains(target_version, version_range)
+                or (releases is not None and not _release_keys(releases, target))
+            ):
                 return False
     return True
 
@@ -115,17 +128,37 @@ def _component(packages, releases, requires_of):
     return graph
 
 
-def closing_sets(packages, target, ranges, releases, requires_of):
+def closing_sets(
+    packages,
+    target,
+    ranges,
+    releases,
+    requires_of,
+    *,
+    planned_upgrades=None,
+    remaining_slots=None,
+    used_slots=(),
+):
     """Return all minimum-size valid sets that close one open exposure.
 
     Each returned set maps ``(ecosystem, package)`` to its new version key.
     Candidate versions must be released, not-yanked (the caller supplies the
     already-filtered release list), and newer than the running key. Solutions
     are complete within the target's undirected requirement component; all
-    tied minimum-cardinality solutions are returned deterministically.
+    tied minimum-cardinality solutions are returned in slot-cost, then
+    package/version order. ``planned_upgrades`` contains package keys already
+    upgraded for this deployment; ``used_slots`` contains occupied shared
+    (ecosystem, package, version) slots from the whole plan. Plain upgrades
+    always consume one new slot. ``remaining_slots`` is the budget available
+    to this addition.
     """
     if target not in packages or _outside(packages[target], ranges):
         return []
+
+    planned = dict(planned_upgrades or {})
+    if any(name not in packages for name in planned) or target in planned:
+        return []
+    used_slots = set(used_slots)
 
     graph = _component(packages, releases, requires_of)
     component = {target}
@@ -135,10 +168,10 @@ def closing_sets(packages, target, ranges, releases, requires_of):
         for neighbor in graph[node] - component:
             component.add(neighbor)
             pending.append(neighbor)
-    ordered = [target, *sorted(component - {target})]
+    ordered = [target, *sorted(component - {target} - set(planned))]
 
     options = {}
-    for name in ordered:
+    for name in packages:
         current = packages[name]
         newer = sorted({_release_key(release) for release in releases.get(name, ())
                         if _release_key(release) > current})
@@ -154,11 +187,13 @@ def closing_sets(packages, target, ranges, releases, requires_of):
     # requirement must have some possible target choice in range.
     def partial_is_possible(assigned):
         for source, source_version in assigned.items():
+            if source not in packages:
+                continue
             source_changed = source_version != packages[source]
             for required, version_range in _requirements(requires_of, source, source_version):
                 dependency = (source[0], required)
-                dependency_changed = (
-                    dependency in assigned and assigned[dependency] != packages[dependency]
+                dependency_changed = dependency in assigned and (
+                    assigned[dependency] != packages[dependency]
                 )
                 if not source_changed and not dependency_changed:
                     continue
@@ -178,7 +213,7 @@ def closing_sets(packages, target, ranges, releases, requires_of):
     # are pruned as soon as no remaining choice can repair them.
     for size in range(1, len(ordered) + 1):
         solutions = []
-        assigned = {}
+        assigned = dict(planned)
         selected = {}
 
         def search(index, changes_left):
@@ -188,7 +223,9 @@ def closing_sets(packages, target, ranges, releases, requires_of):
             if index == len(ordered):
                 if changes_left or selected.get(target) not in closing_target_versions:
                     return
-                if allowed(packages, selected, requires_of):
+                combined = dict(planned)
+                combined.update(selected)
+                if allowed(packages, combined, requires_of, releases):
                     solutions.append(dict(selected))
                 return
 
@@ -209,7 +246,28 @@ def closing_sets(packages, target, ranges, releases, requires_of):
                 del assigned[name]
 
         search(0, size)
+        if remaining_slots is not None:
+            solutions = [
+                solution for solution in solutions
+                if _new_slots(solution, used_slots) <= remaining_slots
+            ]
         if solutions:
-            solutions.sort(key=lambda solution: tuple(sorted(solution.items())))
+            solutions.sort(
+                key=lambda solution: (
+                    _new_slots(solution, used_slots),
+                    tuple(sorted(solution.items())),
+                )
+            )
             return solutions
     return []
+
+
+def _new_slots(upgrades, used_slots):
+    """Count plan-wide new slots contributed by one deployment's additions."""
+    new_shared = {
+        (name[0], name[1], version)
+        for name, version in upgrades.items()
+        if name[0] != "plain"
+    }
+    new_shared.difference_update(used_slots)
+    return sum(name[0] == "plain" for name in upgrades) + len(new_shared)

@@ -15,8 +15,8 @@ def version(text):
     return key(ECO, text)
 
 
-def node(name):
-    return ECO, name
+def node(name, ecosystem=ECO):
+    return ecosystem, name
 
 
 def requirements(entries):
@@ -55,6 +55,13 @@ class ViaTests(unittest.TestCase):
         packages = {node("app"): version("1.0.0")}
         rules = {(node("app"), version("1.0.0")): [req("not-installed")]}
         self.assertEqual(via(packages, requirements(rules)), {node("app"): ["app"]})
+
+    def test_listed_requirement_creates_edge_even_when_running_range_is_unsatisfied(self):
+        packages = {node("app"): version("1.0.0"), node("libz"): version("1.0.0")}
+        rules = {(node("app"), version("1.0.0")): [
+            req("libz", introduced="2.0.0")
+        ]}
+        self.assertEqual(via(packages, requirements(rules))[node("libz")], ["app"])
 
 
 class AllowedTests(unittest.TestCase):
@@ -102,6 +109,17 @@ class AllowedTests(unittest.TestCase):
         self.assertTrue(allowed(packages, {node("other"): version("2.0.0")},
                                 requirements(rules)))
 
+    def test_upgraded_requirement_on_a_never_released_package_is_rejected(self):
+        packages = {node("app"): version("1.0.0"), node("libz"): version("1.0.0")}
+        rules = {(node("app"), version("2.0.0")): [req("libz")]}
+        releases = {
+            node("app"): [version("1.0.0"), version("2.0.0")],
+            node("libz"): [],
+        }
+        self.assertFalse(allowed(
+            packages, {node("app"): version("2.0.0")},
+            requirements(rules), releases))
+
 
 class ClosingSetTests(unittest.TestCase):
     def _spec_example(self):
@@ -136,6 +154,89 @@ class ClosingSetTests(unittest.TestCase):
         })
         self.assertNotEqual(got[0][node("libz")], libz2)
         self.assertTrue(allowed(packages, got[0], requires_of))
+
+    def test_remaining_slots_filter_complete_minimum_sets(self):
+        packages, releases, requires_of, _, _ = self._spec_example()
+        args = (packages, node("libz"), [(None, version("1.1.0"))],
+                releases, requires_of)
+        self.assertEqual(len(closing_sets(*args, remaining_slots=3)), 1)
+        self.assertEqual(closing_sets(*args, remaining_slots=2), [])
+
+    def test_shared_upgrade_can_join_a_plan_slot_at_zero_incremental_cost(self):
+        packages = {
+            node("libz", "wren"): version("1.0.0"),
+            node("api", "wren"): version("1.0.0"),
+            node("worker", "wren"): version("1.0.0"),
+        }
+        libz2 = version("2.0.0")
+        api2 = version("2.0.0")
+        worker2 = version("2.0.0")
+        releases = {
+            node("libz", "wren"): [version("1.0.0"), libz2],
+            node("api", "wren"): [version("1.0.0"), api2],
+            node("worker", "wren"): [version("1.0.0"), worker2],
+        }
+        rules = {
+            (node("api", "wren"), version("1.0.0")): [("libz", (None, libz2))],
+            (node("api", "wren"), api2): [("libz", (libz2, None))],
+            (node("worker", "wren"), version("1.0.0")): [("libz", (None, libz2))],
+            (node("worker", "wren"), worker2): [("libz", (libz2, None))],
+        }
+        result = closing_sets(
+            packages, node("libz", "wren"), [(None, libz2)], releases,
+            requirements(rules), remaining_slots=0,
+            used_slots={
+                ("wren", "libz", libz2), ("wren", "api", api2),
+                ("wren", "worker", worker2),
+            },
+        )
+        self.assertEqual(result, [{
+            node("api", "wren"): api2,
+            node("libz", "wren"): libz2,
+            node("worker", "wren"): worker2,
+        }])
+
+    def test_equal_size_solutions_prefer_fewer_new_slots(self):
+        packages = {
+            node("libz", "wren"): version("1.0.0"),
+            node("api", "wren"): version("1.0.0"),
+            node("worker", "wren"): version("1.0.0"),
+        }
+        libz11, libz12 = version("1.1.0"), version("1.2.0")
+        api2, worker2 = version("2.0.0"), version("2.0.0")
+        releases = {
+            node("libz", "wren"): [version("1.0.0"), libz11, libz12],
+            node("api", "wren"): [version("1.0.0"), api2],
+            node("worker", "wren"): [version("1.0.0"), worker2],
+        }
+        rules = {
+            (node("api", "wren"), version("1.0.0")): [("libz", (None, libz11))],
+            (node("api", "wren"), api2): [("libz", (libz11, None))],
+            (node("worker", "wren"), version("1.0.0")): [("libz", (None, libz11))],
+            (node("worker", "wren"), worker2): [("libz", (libz11, None))],
+        }
+        result = closing_sets(
+            packages, node("libz", "wren"), [(None, libz11)],
+            releases, requirements(rules),
+            used_slots={
+                ("wren", "libz", libz12), ("wren", "api", api2),
+                ("wren", "worker", worker2),
+            },
+        )
+        self.assertEqual(len(result), 2)
+        self.assertEqual(result[0][node("libz", "wren")], libz12)
+        self.assertEqual(result[1][node("libz", "wren")], libz11)
+
+    def test_existing_deployment_upgrade_is_combined_and_not_duplicated(self):
+        packages, releases, requires_of, libz11, _ = self._spec_example()
+        planned = {node("api"): version("2.0.0")}
+        result = closing_sets(
+            packages, node("libz"), [(None, libz11)], releases, requires_of,
+            planned_upgrades=planned, remaining_slots=2,
+        )
+        self.assertEqual(len(result), 1)
+        self.assertNotIn(node("api"), result[0])
+        self.assertTrue(allowed(packages, {**planned, **result[0]}, requires_of, releases))
 
     def test_four_package_dependency_chain_needs_all_four(self):
         packages = {node(f"p{i}"): version("1.0.0") for i in range(4)}
