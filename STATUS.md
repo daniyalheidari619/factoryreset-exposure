@@ -15,12 +15,13 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-1.5 rule-4 tests + plan checker | designer | tests/test_planner.py, tests/plan_rules.py | R39 | PASS 6e78396 (7 violation kinds flagged, 722 baseline plans 0 flags, 24 unit OK) |
 | WI-1.3 measurement script | designer | outside repo: band-work/run/measure/ | R30 | DONE: run/measure/measure.py (5 seeds × default + largest; check_plan pinned at 6e78396) |
 | H1 rank by closed weight | builder | worktree run/wt-s1-h1, planner.py | R30 | a9a527d (branch s1-h1); co-lead measuring (5 seeds) |
-| H2 next-window horizon score (on H1) | builder | worktree run/wt-s1-h2, planner.py | R30 | building (brief run/s1-H2.md) |
+| H2 next-window horizon score (on H1) | builder | worktree run/wt-s1-h2, planner.py | R30 | 3349ec0 (branch s1-h2); queued for co-lead |
+| H4 future-proof version choice (on H2) | builder | worktree run/wt-s1-h4, planner.py | R30 | building (brief run/s1-H4.md) |
 | H3 expected exploitation via likelihood (on H1) | designer | worktree run/wt-s1-h3, planner.py + view seam | R30 | building (brief run/s1-H3.md) |
 
 ## Open requests
-- builder: H2 sha
-- co-lead: KEEP/DROP for H1 a9a527d (running)
+- builder: H4 sha
+- co-lead: KEEP/DROP for H1 a9a527d (running), then H2 3349ec0 (screen seeds 1,2 first)
 - designer: H3 sha
 - designer: WI-1.3 measurement script
 - verifier: idle; checks the final kept revision after the hypothesis loop + auditor's riskiest items
