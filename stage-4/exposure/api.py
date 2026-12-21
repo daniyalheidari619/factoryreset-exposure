@@ -10,11 +10,15 @@ import re
 import sys
 import threading
 from collections import namedtuple
+from collections.abc import Mapping
+from types import SimpleNamespace
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import dashboard, planner, transfer, validation
+from . import acceptances, dashboard, planner, revisions, transfer, validation
 from .journal import Journal
 from .store import Store, vkey
+
+LATE = 14      # stage 4: how many days below the highest accepted day a scan may be dated
 
 Route = namedtuple("Route", "method pattern name roles target parse")
 
@@ -32,6 +36,11 @@ ROUTES = [Route(m, re.compile(p), n, r, t, f) for m, p, n, r, t, f in [
     ("GET", "/advisories/([^/]+)", "get_advisory", {"ops"}, "advisory", None),
     ("POST", "/advisories/([^/]+)/exploited", "exploited", {"feed"}, "advisory",
      validation.parse_exploited),
+    ("POST", "/advisories/([^/]+)/amendments", "amendment", {"feed"}, "advisory",
+     validation.parse_amendment),
+    ("POST", "/advisories/([^/]+)/withdrawal", "withdrawal", {"feed"}, "advisory",
+     validation.parse_withdrawal),
+    ("POST", "/acceptances", "acceptance", {"team", "ops"}, None, validation.parse_acceptance),
     ("POST", "/deployments/([^/]+)/scans", "scan", {"scanner"}, "deployment",
      validation.parse_scan),
     ("GET", "/deployments/([^/]+)", "get_deployment", {"ops", "team"}, "deployment", None),
@@ -53,6 +62,30 @@ class Refused(Exception):
 
 def _error(status, code, message):
     return status, {"error": {"code": code, "message": message}}
+
+
+class _OpenPairs(Mapping):
+    """The (deployment, advisory) pairs with an open exposure now, as `acceptances` reads them."""
+
+    def __init__(self, store):
+        self.store = store
+
+    def __getitem__(self, pair):
+        dep_id, advisory_id = pair
+        if advisory_id not in self.store.trackers[dep_id].held:
+            raise KeyError(pair)
+        return SimpleNamespace(open=True)
+
+    def __iter__(self):
+        return iter([(d, a) for d, t in self.store.trackers.items() for a in t.held])
+
+    def __len__(self):
+        return sum(len(t.held) for t in self.store.trackers.values())
+
+    def __contains__(self, pair):
+        dep_id, advisory_id = pair
+        tracker = self.store.trackers.get(dep_id)
+        return tracker is not None and advisory_id in tracker.held
 
 
 def _encode(payload):
@@ -171,6 +204,16 @@ class Service:
                 f"as_of must be a day from {self.store.history_floor} to {self.store.day}")
         return as_of
 
+    def _known(self, known, as_of):
+        """The cutoff of a `known` day (None when there is none to apply), else the 422."""
+        if known is None:
+            return None
+        store = self.store
+        if as_of is None or not max(as_of, store.known_floor) <= known <= store.day:
+            raise validation.Invalid(
+                f"known must be a day from as_of up to {store.day} (and with as_of)")
+        return store.cutoff(known)
+
     def _get_deployment(self, route, args, url, headers, _raw):
         caller = self._authenticate(route, headers)
         found = self._path_target(route, args, caller)
@@ -188,23 +231,24 @@ class Service:
         caller = self._authenticate(route, headers)
         query = parse_qs(url.query, keep_blank_values=True)
         team_id = caller[5:] if caller.startswith("team:") else None
-        dep_id, ecosystem, limit, after, as_of = validation.parse_exposure_query(query)
+        dep_id, ecosystem, limit, after, as_of, known = validation.parse_exposure_query(query)
         as_of = self._as_of(as_of)
+        cutoff = self._known(known, as_of)
         if dep_id is not None:
             found = self.store.deployments.get(dep_id)
             if found is None or (team_id is not None and found["team_id"] != team_id):
                 raise Refused(404, "not_found", "no such deployment")
-        if as_of is None:
-            listed, more = self.store.exposure_page(team_id, dep_id, ecosystem, after, limit)
-        else:
-            listed, more = self.store.exposure_page_at(team_id, dep_id, ecosystem, after, limit,
-                                                       as_of)
+        day = self.store.day if as_of is None else as_of
+        listed, more = self.store.exposure_page(team_id, dep_id, ecosystem, after, limit, day,
+                                                cutoff)
         return 200, {"exposures": listed, "has_more": more}
 
     def _get_summary(self, route, _args, url, headers, _raw):
         self._authenticate(route, headers)
-        as_of = self._as_of(validation.parse_as_of(parse_qs(url.query, keep_blank_values=True)))
-        return 200, self.store.summary() if as_of is None else self.store.summary_at(as_of)
+        query = parse_qs(url.query, keep_blank_values=True)
+        as_of = self._as_of(validation.parse_as_of(query))
+        cutoff = self._known(validation.parse_known(query), as_of)
+        return 200, self.store.summary_at(self.store.day if as_of is None else as_of, cutoff)
 
     # ---- changes ----------------------------------------------------------------------
 
@@ -213,7 +257,7 @@ class Service:
         target = self._path_target(route, args, caller)
         key = validation.idempotency_key(headers.get("Idempotency-Key"))
         parsed = validation.parse_json(raw)
-        body = route.parse(parsed)
+        body = route.parse(parsed, target) if route.name == "amendment" else route.parse(parsed)
         canonical = json.dumps(parsed, sort_keys=True, separators=(",", ":"))
         done = self.store.keys.get((caller, key))
         if done is not None:
@@ -221,7 +265,7 @@ class Service:
                 return done["status"], done["response"]
             raise Refused(409, "idempotency_key_reuse",
                           "this Idempotency-Key was used for another request")
-        if body["day"] < self.store.day:
+        if body["day"] < self._oldest_day(route):
             status, response = _error(409, "stale_time", "day is lower than the highest day")
             entry = {"op": "none"}
         else:
@@ -233,8 +277,15 @@ class Service:
         self.store.apply(entry)
         return status, response
 
+    def _oldest_day(self, route):
+        """The lowest `day` a request of this kind may carry: the highest accepted day, and for
+        a scan up to LATE days below it (and not below what an import left)."""
+        if route.name == "scan":
+            return max(self.store.day - LATE, self.store.scan_floor)
+        return self.store.day
+
     _token = _release = _yank = _freeze = _advisory = _exploited = _scan = _change = _plan = \
-        _change_request
+        _amendment = _withdrawal = _acceptance = _change_request
 
     @staticmethod
     def _refuse(status, code, message):
@@ -271,11 +322,38 @@ class Service:
                 {"op": "advisory", "advisory": advisory, "day": body["day"]})
 
     def _do_exploited(self, _caller, advisory, body):
-        if advisory["exploited_day"] is not None:
-            return self._refuse(409, "already_exploited", "that advisory is already exploited")
-        flagged = self.store.advisory_doc({**advisory, "exploited_day": body["day"]})
+        error = revisions.validate_flag(body, advisory)
+        if error is not None:
+            return self._refuse(error[0], error[1]["code"], error[1]["message"])
+        since = body.get("since", body["day"])
+        flagged = self.store.advisory_doc({**advisory, "exploited_day": since})
         return (200, {"advisory": flagged},
-                {"op": "exploited", "advisory_id": advisory["advisory_id"], "day": body["day"]})
+                {"op": "exploited", "advisory_id": advisory["advisory_id"], "day": body["day"],
+                 "since": since})
+
+    def _do_amendment(self, _caller, advisory, body):
+        if advisory["withdrawn_day"] is not None:
+            return self._refuse(409, "withdrawn", "that advisory is withdrawn")
+        amended = {**advisory, **{k: v for k, v in body.items() if k != "day"},
+                   "amended_day": body["day"]}
+        return (200, {"advisory": self.store.advisory_doc(amended)},
+                {"op": "amendment", "advisory_id": advisory["advisory_id"], **body})
+
+    def _do_withdrawal(self, _caller, advisory, body):
+        if advisory["withdrawn_day"] is not None:
+            return self._refuse(409, "withdrawn", "that advisory is withdrawn")
+        withdrawn = {**advisory, "withdrawn_day": body["day"]}
+        return (200, {"advisory": self.store.advisory_doc(withdrawn)},
+                {"op": "withdrawal", "advisory_id": advisory["advisory_id"], "day": body["day"]})
+
+    def _do_acceptance(self, caller, _target, body):
+        error = acceptances.validate(body, caller, SimpleNamespace(
+            deployments=self.store.deployments, open_exposures=_OpenPairs(self.store)))
+        if error is not None:
+            return self._refuse(error[0], error[1]["code"], error[1]["message"])
+        accepted = {"deployment_id": body["deployment_id"], "advisory_id": body["advisory_id"],
+                    "from": body["day"], "until": body["until"]}
+        return 201, {"acceptance": accepted}, {"op": "acceptance", **body}
 
     def _do_scan(self, _caller, deployment, body):
         running = {}
@@ -285,8 +363,12 @@ class Service:
                 return self._refuse(409, "unknown_release",
                                     f"{ecosystem} {package} {text} has not been released")
             running[(ecosystem, package)] = (key, text)
-        scanned = self.store.deployment_doc(
-            deployment["deployment_id"], last_scan_day=body["day"], packages=running)
+        scans = self.store.scans.get(deployment["deployment_id"])
+        if scans and body["day"] < scans[-1][0]:     # a late scan: what runs does not change
+            scanned = self.store.deployment_doc(deployment["deployment_id"])
+        else:
+            scanned = self.store.deployment_doc(
+                deployment["deployment_id"], last_scan_day=body["day"], packages=running)
         packages = [{"ecosystem": e, "package": p, "version": text}
                     for (e, p), text in body["packages"].items()]
         return (200, {"deployment": scanned},

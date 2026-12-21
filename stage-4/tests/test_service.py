@@ -260,7 +260,8 @@ class FlowTests(Base):
         self.code(self.node.post("/advisories", FEED, A1), 409, "already_exists")
         got = self.ok(self.node.call("GET", "/advisories/A1", OPS), 200)["advisory"]
         self.assertEqual(got, {**{k: v for k, v in A1.items() if k != "day"},
-                               "ecosystem": "plain", "published_day": 0, "exploited_day": None})
+                               "ecosystem": "plain", "published_day": 0, "exploited_day": None,
+                               "amended_day": None, "withdrawn_day": None})
         got = self.ok(self.node.post("/advisories/A1/exploited", FEED, {"day": 9}), 200)["advisory"]
         self.assertEqual(got["exploited_day"], 9)
         self.code(self.node.post("/advisories/A1/exploited", FEED, {"day": 9}), 409, "already_exploited")
@@ -284,7 +285,7 @@ class FlowTests(Base):
         self.assertEqual(got, {"has_more": False, "exposures": [
             {"deployment_id": "d1", "advisory_id": "A1", "ecosystem": "plain", "package": "libz",
              "version": "1.0.0", "via": ["libz"], "opened_day": 0, "fix_by": 30, "exploited": False,
-             "overdue": False}]})
+             "overdue": False, "accepted_until": None}]})
         self.ok(self.node.post("/deployments/d1/scans", SCANNER,
                                {"day": 2, "packages": [{"package": "libz", "version": "1.1.0"}]}), 200)
         got = self.ok(self.node.call("GET", "/exposures", OPS), 200)["exposures"][0]

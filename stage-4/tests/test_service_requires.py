@@ -284,10 +284,10 @@ class StageTwoImportTests(ImportHelpers, Stage3):
                                                         "version": "1.2.0", "day": 9}),
                   409, "already_yanked")                     # the yank survived the import
 
-    def test_imported_releases_require_nothing_in_the_stage_three_export(self):
+    def test_imported_releases_require_nothing_in_the_stage_four_export(self):
         self.imported()
         document = json.loads(self.raw(self.node, "GET", "/_test/export")[1])
-        self.assertEqual(document["format"], "exposure-export-3")
+        self.assertEqual(document["format"], "exposure-export-4")
         self.assertTrue(document["state"]["releases"])
         self.assertTrue(all(row["requires"] == [] for row in document["state"]["releases"]))
         self.assertEqual(document["state"]["history_floor"], 7)     # nothing earlier is kept

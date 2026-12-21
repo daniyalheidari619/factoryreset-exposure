@@ -1,125 +1,88 @@
-"""What the fleet looked like at the end of each day (stage 3, `as_of`).
+"""The moment timeline (stage 4): what the fleet looked like at every moment.
 
-Every accepted request has a day, and days never go back, so the state at the end of day D is
-the state after the last request with a day of D or less. `History` keeps that as two small
-logs, appended to as requests are applied (live and on journal replay alike):
+A moment is a pair (day, seq): `seq` is the order in which the service accepted a request, so
+requests are ordered by day and, within a day, by acceptance. Three things change over
+moments, and each keeps its own log:
 
-* per deployment, a snapshot after each scan and each change: its day, criticality, windows,
-  packages and the day of its last scan;
-* per (deployment, advisory), the episodes during which the deployment was exposed: the day it
-  opened, its fix-by day, the day it closed (None while open) and the versions it showed.
+* what a deployment runs: its scans, in moment order (a late scan sits among the earlier ones);
+* what an advisory covers: its publication, amendments and withdrawal (`AdvisoryLog`);
+* what a deployment is exposed to: derived from the two above (`Tracker`).
 
-A read at day D finds the last snapshot of a deployment with a day of D or less, and the
-episode of an exposure that had opened by D and had not closed by D.
+A tracker records one deployment's exposures as the moments pass: each exposure is a record
+`[advisory id, package name, opened day, closed day or None, changes]`, `changes` being the
+`[day, version text, via]` it showed from `day` on. Appending a moment is cheap; a late scan
+makes the deployment's tracker be derived again from its scans.
 """
 
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
 
-SNAPSHOT_DAY, CRITICALITY, WINDOWS, PACKAGES, LAST_SCAN, VIA = range(6)
-OPENED, FIX_BY, CLOSED, VERSIONS = range(4)
+ADVISORY, NAME, OPENED, CLOSED, CHANGES = range(5)
+DAY, VERSION, VIA = range(3)
+CRITICALITY, WINDOWS, PACKAGES, LAST_SCAN = range(4)
 
 
-class History:
-    """Snapshots of deployments and episodes of exposures."""
+class AdvisoryLog:
+    """What one advisory covers at each moment: (parsed ranges, severity, covers)."""
 
     def __init__(self):
-        self.snapshots = {}       # deployment id -> [[day, criticality, windows, packages, last scan, via]]
-        self.days = {}            # deployment id -> [day of each snapshot]
-        self.episodes = {}        # deployment id -> {advisory id -> [[opened, fix_by, closed, versions]]}
-        self._open = {}           # (deployment id, advisory id) -> the episode that is open
+        self.moments = []         # [(day, seq)], in order
+        self.states = []          # [(parsed ranges, severity, covers)]
+        self.texts = []           # the ranges of each state as the requests wrote them
 
-    # ---- writing ----------------------------------------------------------------------
+    def add(self, day, seq, parsed, text, severity, covers):
+        """The advisory is as given from moment (day, seq) on."""
+        self.moments.append((day, seq))
+        self.states.append((parsed, severity, covers))
+        self.texts.append(text)
 
-    def record(self, dep_id, day, record):
-        """A snapshot of a deployment record, as it is after a request on `day`."""
-        self.snapshots.setdefault(dep_id, []).append(
-            [day, record["criticality"], list(record["windows"]), record["packages"],
-             record["last_scan_day"], None])
-        self.days.setdefault(dep_id, []).append(day)
+    def at(self, day, seq):
+        """The state at moment (day, seq), or None before the first."""
+        at = bisect_right(self.moments, (day, seq))
+        return self.states[at - 1] if at else None
 
-    def open(self, dep_id, advisory_id, day, fix_by, text):
-        """A deployment became exposed."""
-        episode = [day, fix_by, None, [(day, text)]]
-        self.episodes.setdefault(dep_id, {}).setdefault(advisory_id, []).append(episode)
-        self._open[(dep_id, advisory_id)] = episode
+    def on(self, day):
+        """The state at the end of `day`, or None before the first."""
+        at = bisect_left(self.moments, (day + 1,))
+        return self.states[at - 1] if at else None
 
-    def moved(self, dep_id, advisory_id, day, text):
-        """An exposed deployment now runs another version, still inside the ranges."""
-        self._open[(dep_id, advisory_id)][VERSIONS].append((day, text))
+    def severity_on(self, day):
+        """The severity at the end of `day` (the first one before any amendment)."""
+        state = self.on(day)
+        return state[1] if state is not None else self.states[0][1]
 
-    def close(self, dep_id, advisory_id, day):
-        """A deployment stopped being exposed."""
-        self._open.pop((dep_id, advisory_id))[CLOSED] = day
+    def to_doc(self):
+        return [[day, seq, text, state[1], state[2]] for (day, seq), text, state in
+                zip(self.moments, self.texts, self.states)]
 
-    # ---- reading ----------------------------------------------------------------------
 
-    def snapshot_at(self, dep_id, day):
-        """The snapshot of a deployment at the end of `day`."""
-        return self.snapshots[dep_id][bisect_right(self.days[dep_id], day) - 1]
+class Tracker:
+    """The exposures of one deployment, as the moments passed."""
 
-    def episode_at(self, dep_id, advisory_id, day):
-        """The episode that is open at the end of `day`, or None."""
-        for episode in reversed(self.episodes[dep_id][advisory_id]):
-            if episode[OPENED] <= day:
-                closed = episode[CLOSED]
-                return episode if closed is None or closed > day else None
-        return None
+    def __init__(self):
+        self.running = {}         # package name -> (key, text), as of the last moment
+        self.via = {}             # package name -> top-level packages, as of the last scan
+        self.held = {}            # advisory id -> its open record
+        self.made = []            # every record, in the order they opened
 
-    @staticmethod
-    def version_at(episode, day):
-        """The version text an episode showed at the end of `day`."""
-        text = episode[VERSIONS][0][1]
-        for since, shown in episode[VERSIONS]:
-            if since > day:
-                break
-            text = shown
-        return text
+    def seeded(self, made, running):
+        """A tracker that starts from records an import carries (`made`, copied)."""
+        self.made = [[r[ADVISORY], r[NAME], r[OPENED], r[CLOSED], [list(c) for c in r[CHANGES]]]
+                     for r in made]
+        self.held = {r[ADVISORY]: r for r in self.made if r[CLOSED] is None}
+        self.running = dict(running)
+        return self
 
-    # ---- export -----------------------------------------------------------------------
 
-    def to_doc(self, dep_order):
-        """The history as JSON-able lists, in a fixed order."""
-        return {
-            "deployments": {
-                dep_id: [[s[SNAPSHOT_DAY], s[CRITICALITY], s[WINDOWS],
-                          [[e, p, text] for (e, p), (_, text) in sorted(s[PACKAGES].items())],
-                          s[LAST_SCAN]] for s in self.snapshots[dep_id]]
-                for dep_id in dep_order},
-            "episodes": [[dep_id, advisory_id, e[OPENED], e[FIX_BY], e[CLOSED],
-                          [list(v) for v in e[VERSIONS]]]
-                         for dep_id in dep_order
-                         for advisory_id, episodes in sorted(self.episodes.get(dep_id, {}).items())
-                         for e in episodes]}
+def record_at(record, day):
+    """The `[day, version text, via]` a record showed at the end of `day`."""
+    shown = record[CHANGES][0]
+    for change in record[CHANGES]:
+        if change[DAY] > day:
+            break
+        shown = change
+    return shown
 
-    @classmethod
-    def from_doc(cls, doc, vkey):
-        """The history a `to_doc` document describes; `vkey` makes a version key."""
-        history = cls()
-        for dep_id, snapshots in doc["deployments"].items():
-            history.snapshots[dep_id] = [
-                [day, criticality, list(windows),
-                 {(e, p): (vkey(e, text), text) for e, p, text in packages}, last_scan, None]
-                for day, criticality, windows, packages, last_scan in snapshots]
-            history.days[dep_id] = [s[SNAPSHOT_DAY] for s in history.snapshots[dep_id]]
-        for dep_id, advisory_id, opened, fix_by, closed, versions in doc["episodes"]:
-            episode = [opened, fix_by, closed, [tuple(v) for v in versions]]
-            history.episodes.setdefault(dep_id, {}).setdefault(advisory_id, []).append(episode)
-            if closed is None:
-                history._open[(dep_id, advisory_id)] = episode
-        return history
 
-    @classmethod
-    def starting_at(cls, day, deployments, exposures):
-        """The history of a state that has none: every deployment as it is, exposures open.
-
-        `deployments` maps an id to its record; `exposures` is {deployment id: {advisory id:
-        exposure}}. Used for a new fleet (day 0) and for an import that records no history.
-        """
-        history = cls()
-        for dep_id, record in deployments.items():
-            history.record(dep_id, day, record)
-        for dep_id, held in exposures.items():
-            for advisory_id, exposure in held.items():
-                history.open(dep_id, advisory_id, exposure["opened_day"], exposure["fix_by"],
-                             exposure["version"])
-        return history
+def open_on(record, day):
+    """Whether a record was open at the end of `day`."""
+    return record[OPENED] <= day and (record[CLOSED] is None or record[CLOSED] > day)

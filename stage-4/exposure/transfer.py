@@ -1,4 +1,4 @@
-"""State export and import (spec §13; stage 3 also takes stage-1 and stage-2 exports).
+"""State export and import (spec §13; stage 4 also takes stage-1, stage-2 and stage-3 exports).
 
 An export is the state document with a MAC over it. The MAC key is part of the service, so an
 import accepts what a service produced and refuses anything else, tampered documents included.
@@ -16,7 +16,8 @@ import re
 from . import validation
 from .store import Store
 
-FORMAT = "exposure-export-3"
+FORMAT = "exposure-export-4"
+FORMAT_STAGE_3 = "exposure-export-3"
 FORMAT_STAGE_2 = "exposure-export-2"
 FORMAT_STAGE_1 = "exposure-export-1"
 KEY = bytes.fromhex("5c1e0b9f3a7d42e8b6f4d0a19e83c75b2f6a4d18c0e97b53a1d6f28e4b90c7a3")
@@ -128,7 +129,8 @@ def load(raw):
     """The `Store` an export document describes; `validation.Invalid` for anything else."""
     document = validation.parse_json(raw)
     if not isinstance(document, dict) or set(document) != {"format", "mac", "state"} \
-            or document["format"] not in (FORMAT, FORMAT_STAGE_2, FORMAT_STAGE_1) \
+            or document["format"] not in (FORMAT, FORMAT_STAGE_3, FORMAT_STAGE_2,
+                                          FORMAT_STAGE_1) \
             or not isinstance(document["mac"], str):
         raise validation.Invalid("not an export of this service")
     stage = document["format"]
@@ -139,8 +141,8 @@ def load(raw):
         state = document["state"]
         if stage == FORMAT_STAGE_1:
             state = _from_stage_1(state)
-        if stage != FORMAT:
+        if stage in (FORMAT_STAGE_2, FORMAT_STAGE_1):
             state = _from_stage_2(state)
-        return Store.from_doc(state)
+        return Store.from_doc(state) if stage == FORMAT else Store.from_legacy(state)
     except (KeyError, TypeError, ValueError, AttributeError):
         raise validation.Invalid("the document cannot be restored") from None

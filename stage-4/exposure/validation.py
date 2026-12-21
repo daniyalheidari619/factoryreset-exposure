@@ -6,7 +6,7 @@ Every parser returns a plain normalized dict or raises `Invalid`. Nothing here r
 import json
 import re
 
-from . import domain, versions
+from . import domain, revisions, versions
 
 PACKAGE = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
 IDENT = re.compile(r"[A-Za-z0-9_.:-]{1,64}")
@@ -211,10 +211,43 @@ def parse_advisory(body):
             "day": _day(body["day"])}
 
 
+def _checked(error):
+    """Raise `Invalid` for the (status, error) of a `revisions` or `acceptances` validator."""
+    if error is not None:
+        raise Invalid(error[1]["message"])
+
+
 def parse_exploited(body):
-    """POST /advisories/{id}/exploited."""
-    _fields(body, ("day",))
-    return {"day": _day(body["day"])}
+    """POST /advisories/{id}/exploited: `day`, and optionally `since` (0 up to `day`)."""
+    _checked(revisions.validate_flag(body, {}))
+    return {"day": body["day"], **({"since": body["since"]} if "since" in body else {})}
+
+
+def parse_amendment(body, advisory):
+    """POST /advisories/{id}/amendments: `day` and at least one of `ranges` and `severity`."""
+    _checked(revisions.validate_amendment(body, advisory["ecosystem"]))
+    found = {"day": body["day"]}
+    if "ranges" in body:
+        found["ranges"] = [_range(advisory["ecosystem"], one) for one in body["ranges"]]
+    if "severity" in body:
+        found["severity"] = body["severity"]
+    return found
+
+
+def parse_withdrawal(body):
+    """POST /advisories/{id}/withdrawal: `day` only."""
+    _checked(revisions.validate_withdrawal(body))
+    return {"day": body["day"]}
+
+
+def parse_acceptance(body):
+    """POST /acceptances: a deployment, an advisory, `until` (at least `day`) and `day`."""
+    _fields(body, ("deployment_id", "advisory_id", "until", "day"))
+    day, until = _day(body["day"]), _day(body["until"])
+    if until < day:
+        raise Invalid("until must be at least day")
+    return {"deployment_id": ident(body["deployment_id"], "deployment_id"),
+            "advisory_id": ident(body["advisory_id"], "advisory_id"), "until": until, "day": day}
 
 
 def parse_scan(body):
@@ -307,23 +340,32 @@ def parse_reset(body):
             "scanner_token": body["scanner_token"], "ops_token": body["ops_token"]}
 
 
-def parse_as_of(query):
-    """The `as_of` query value: a day (a whole number), or None when absent."""
-    values = query.get("as_of", [])
+def _query_day(query, name):
+    values = query.get(name, [])
     if len(values) > 1:
-        raise Invalid("as_of is given more than once")
+        raise Invalid(f"{name} is given more than once")
     if not values:
         return None
     if not re.fullmatch(r"[0-9]{1,18}", values[0]):
-        raise Invalid("as_of must be a day: a whole number of 0 or more")
+        raise Invalid(f"{name} must be a day: a whole number of 0 or more")
     return int(values[0])
+
+
+def parse_as_of(query):
+    """The `as_of` query value: a day (a whole number), or None when absent."""
+    return _query_day(query, "as_of")
+
+
+def parse_known(query):
+    """The `known` query value: a day (a whole number), or None when absent."""
+    return _query_day(query, "known")
 
 
 def parse_exposure_query(query):
     """The query of GET /exposures: `query` maps a name to its list of values.
 
     Returns (deployment_id or None, ecosystem or None, limit,
-    (deployment_id, advisory_id) or None, as_of or None).
+    (deployment_id, advisory_id) or None, as_of or None, known or None).
     """
     for name in ("deployment_id", "limit", "after", "ecosystem"):
         if len(query.get(name, ())) > 1:
@@ -338,10 +380,11 @@ def parse_exposure_query(query):
             raise Invalid("after must be <deployment_id>/<advisory_id>")
         after = (parts[0], parts[1])
     as_of = parse_as_of(query)
+    known = parse_known(query)
     dep_id = query.get("deployment_id", [None])[0]
     if dep_id is not None and not IDENT.fullmatch(dep_id):
         raise Invalid("deployment_id is not an id")
     ecosystem = query.get("ecosystem", [None])[0]
     if ecosystem is not None:
         ecosystem_name(ecosystem)
-    return dep_id, ecosystem, int(limit), after, as_of
+    return dep_id, ecosystem, int(limit), after, as_of, known
