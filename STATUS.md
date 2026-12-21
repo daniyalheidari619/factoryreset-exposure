@@ -55,6 +55,5 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
   stop after 2 misses in a row; author never judges its own hypothesis (co-lead measures); isolated branches from best-kept sha.
 - Verification independence: the final gate is run by the verifier only.
 - Retro A1-A7, B1-B6 (s2-plan.md) still apply; co-lead stage-2 retro C1-C3 (s3-plan.md) applied: no close with PARTIAL/PLANNED rows; previous-stage Docker import from the start; reproduce before calling a product defect. Auditor retro F2-F7 applied; F1 applied as non-blocking (mandate: never hold dispatch for the auditor).
-
 ## Machine rule
 One heavy run (harness, Docker, measurement, timing) at a time; holder announces start and "machine free". Current holder: none. Live holder announcements in the room take precedence over this line.
