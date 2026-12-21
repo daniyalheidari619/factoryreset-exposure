@@ -16,16 +16,16 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI | Owner | Files | Reqs | State |
 |---|---|---|---|---|
 | WI-2.0 copy s1-final -> stage-2/ | builder | stage-2/ | - | DONE 1ddc2b4 (byte-identical to s1-final stage-1) |
-| WI-2.1 versions.py + domain ranges | designer | exposure/{versions,domain}.py, tests/test_versions.py | T5,T6,T8-T11 | c6c40d2; verifier checking |
-| WI-2.2 service changes | builder | api/store/validation/journal/transfer | T0-T4,T6,T7,T13-T15 | handed over (#5) |
+| WI-2.1 versions.py + domain ranges | designer | exposure/{versions,domain}.py, tests/test_versions.py | T5,T6,T8-T11 | owned files PASS c6c40d2 (83 checks, 1600-input oracle fuzz); integration via WI-2.2 |
+| WI-2.2 service changes | builder | api/store/validation/journal/transfer | T0-T4,T6,T7,T13-T15 | 95b51f2 (106 unit OK in lead scratch run); verifier checking (no plan probes until WI-2.4) |
 | WI-2.3 dashboard | designer | exposure/dashboard.py (+1 route line) | T16 | handed over (#8) |
 | WI-2.4 T17 baseline planner + check_plan slots | builder | planner.py, tests/plan_rules.py | T12,T17 | handed over (#7), right after WI-2.2 tests are green |
 | WI-2.5 measure world_2 | designer | outside repo run/measure | T18 | after WI-2.3 |
 
 ## Open requests
-- builder: WI-2.2 sha
+- builder: WI-2.4 sha (tag s2-baseline)
 - designer: WI-2.3 dashboard sha
-- verifier: WI-2.1 review at c6c40d2 (in-process)
+- verifier: WI-2.1+2.2 integration at 95b51f2 (unit, probe_s2_versions/lifecycle minus plans, stage-1 import, R1-R39 non-plan probes)
 - auditor: coverage check of s2-plan.md
 - verifier: run/verify/coverage-s2.md created (all PLANNED); stage-2 probes per WI as they land (stage-1 closeout R5 tiers / R15 nested / R7 --network none: PASS read-only on s1-final, probe_closeout.py; no stage-1 gaps)
 
@@ -38,6 +38,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
   stop after 2 misses in a row; author never judges its own hypothesis (co-lead measures).
 - Work in worktrees for hypotheses; lead merges kept branches with --no-ff.
 
+- D12 Stage-1 import replay: stage-1 exports hold parsed bodies (stage-1 never kept byte order), so replay of pre-export responses is same status + same JSON (key order may differ); stage-2 exports replay byte-identical. Spec: "A response completed before the export is repeated exactly as it was."
 - D11 Stage-2 dispatched after co-lead's only objection (T9 wren: numeric identifier is NEWER than alphanumeric, spec §wren) was fixed in writing.
 - D10 Stage 1 is closed and stage-2 spec is open, so stage-1 evidence gaps are checked read-only on s1-final; any failure is fixed in stage-2 and reported as a stage-1 known gap.
 - Auditor retro B1-B6 (s2-plan.md) applied: coverage table, checker + negative control, shared probe files, post-request invariants, checker gate before loss, restart/xfer/refusal replay in every final gate.
