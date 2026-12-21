@@ -34,7 +34,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 - builder: idle until H3s4 verdict (memo patch only if H3s4 DROP)
 - designer: idle (H2s4 46040d2 queued behind H3s4)
 - co-lead: measuring H3s4 cca2255 vs 1131757; then H2s4 46040d2 vs best-kept
-- verifier: remaining probes X12, X16, X18 (write now, run in the next free slot)
+- verifier: X5-X7, X12 covered (timeline 26/26 + oracle); X18 static 6/6 (Docker build + dashboard in gate); probe_s4_accepted (X16/X11) next free slot
 - auditor: coverage done (X19 retry contract added)
 
 ## Decisions (still binding)
