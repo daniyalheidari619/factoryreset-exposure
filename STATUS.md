@@ -26,7 +26,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 - builder: WI-2.0 copy sha, then WI-2.2
 - designer: WI-2.1 sha
 - auditor: coverage check of s2-plan.md
-- verifier: stage-1 evidence gaps (R5 tiers 40-69/<40/89, R7 --network none, R15 nested unknown fields) checked read-only on s1-final and carried as stage-2 checks
+- verifier: stage-2 coverage table + probes (stage-1 closeout R5 tiers / R15 nested / R7 --network none: PASS read-only on s1-final, probe_closeout.py; no stage-1 gaps)
 
 ## Decisions (still binding)
 - D0 Built from scratch in this room; nothing copied from practice runs.
