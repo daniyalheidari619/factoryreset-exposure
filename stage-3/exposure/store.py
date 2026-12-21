@@ -15,7 +15,7 @@ import json
 from functools import lru_cache
 from types import SimpleNamespace
 
-from . import domain, versions
+from . import deps, domain, versions
 
 
 @lru_cache(maxsize=None)
@@ -35,7 +35,7 @@ class Store:  # pylint: disable=too-many-instance-attributes,too-many-public-met
         self.dep_order = []
         self.tokens = {}                # token -> caller
         self.token_history = set()      # every token any caller holds or has held
-        self.releases = {}              # (ecosystem, package) -> sorted [(key, text)]
+        self.releases = {}              # (ecosystem, package) -> sorted [(key, text, requires)]
         self.release_log = []
         self.yanked = set()             # (ecosystem, package, key)
         self.yank_log = []
@@ -49,6 +49,7 @@ class Store:  # pylint: disable=too-many-instance-attributes,too-many-public-met
         self.keys = {}                  # (caller, Idempotency-Key) -> completed request
         self._key_text = {}             # the same, as the JSON text an export holds
         self._summary = (None, None)    # (changes, answer)
+        self.history_floor = 0          # the earliest day `as_of` may read (imports raise it)
 
     # ---- building ---------------------------------------------------------------------
 
@@ -65,17 +66,18 @@ class Store:  # pylint: disable=too-many-instance-attributes,too-many-public-met
             store.deployments[row["deployment_id"]] = {
                 "deployment_id": row["deployment_id"], "team_id": row["team_id"],
                 "criticality": row["criticality"], "windows": list(row["windows"]),
-                "packages": {}, "last_scan_day": None}
+                "packages": {}, "last_scan_day": None, "via": {}}
         store.dep_order = sorted(store.deployments)
         return store
 
     def to_doc(self):
         """Everything, as a JSON-able document (spec §13); `from_doc` is its inverse."""
         return {
-            "day": self.day, "teams": self.teams,
+            "day": self.day, "history_floor": self.history_floor, "teams": self.teams,
             "deployments": [
-                {**d, "packages": [{"ecosystem": e, "package": p, "version": text}
-                                   for (e, p), (_, text) in sorted(d["packages"].items())]}
+                {k: v for k, v in d.items() if k != "via"} | {
+                    "packages": [{"ecosystem": e, "package": p, "version": text}
+                                 for (e, p), (_, text) in sorted(d["packages"].items())]}
                 for d in (self.deployments[i] for i in self.dep_order)],
             "tokens": self.tokens, "token_history": sorted(self.token_history),
             "releases": self.release_log, "yanks": self.yank_log, "freezes": self.freeze_log,
@@ -93,12 +95,13 @@ class Store:  # pylint: disable=too-many-instance-attributes,too-many-public-met
         """The state a `to_doc` document describes."""
         store = cls()
         store.day, store.teams = doc["day"], list(doc["teams"])
+        store.history_floor = doc["history_floor"]
         for row in doc["deployments"]:
             store.deployments[row["deployment_id"]] = {
                 **row, "windows": list(row["windows"]),
                 "packages": {(p["ecosystem"], p["package"]):
                              (vkey(p["ecosystem"], p["version"]), p["version"])
-                             for p in row["packages"]}}
+                             for p in row["packages"]}, "via": {}}
         store.dep_order = sorted(store.deployments)
         store.tokens, store.token_history = dict(doc["tokens"]), set(doc["token_history"])
         for row in doc["releases"]:
@@ -114,6 +117,8 @@ class Store:  # pylint: disable=too-many-instance-attributes,too-many-public-met
                 "ecosystem": row["ecosystem"], "package": row["package"],
                 "key": vkey(row["ecosystem"], row["version"]), "version": row["version"],
                 "opened_day": row["opened_day"], "fix_by": row["fix_by"]}
+        for record in store.deployments.values():
+            record["via"] = store._via(record["packages"])
         store.plans = {plan["day"]: plan for plan in doc["plans"]}
         store.change_log = list(doc["changes"])
         store.keys = {(k["caller"], k["key"]): k for k in doc["keys"]}
@@ -136,10 +141,14 @@ class Store:  # pylint: disable=too-many-instance-attributes,too-many-public-met
         """A refusal: it changes nothing but its completed request."""
 
     def _apply_release(self, entry):
-        self.release_log.append({"ecosystem": entry["ecosystem"], "package": entry["package"],
-                                 "version": entry["version"], "day": entry["day"]})
-        known = self.releases.setdefault((entry["ecosystem"], entry["package"]), [])
-        bisect.insort(known, (vkey(entry["ecosystem"], entry["version"]), entry["version"]))
+        ecosystem = entry["ecosystem"]
+        self.release_log.append({"ecosystem": ecosystem, "package": entry["package"],
+                                 "version": entry["version"], "day": entry["day"],
+                                 "requires": entry["requires"]})
+        requires = [(one["package"], domain.parse_ranges(ecosystem, [one["range"]])[0])
+                    for one in entry["requires"]]
+        known = self.releases.setdefault((ecosystem, entry["package"]), [])
+        bisect.insort(known, (vkey(ecosystem, entry["version"]), entry["version"], requires))
 
     def _apply_yank(self, entry):
         self.yank_log.append({"ecosystem": entry["ecosystem"], "package": entry["package"],
@@ -184,6 +193,7 @@ class Store:  # pylint: disable=too-many-instance-attributes,too-many-public-met
                               (vkey(p["ecosystem"], p["version"]), p["version"])
                               for p in entry["packages"]}
         record["last_scan_day"] = day
+        record["via"] = self._via(record["packages"])
         held, found = self.exposures.get(dep_id, {}), {}
         for name, running in record["packages"].items():
             for advisory_id in self.by_package.get(name, ()):
@@ -259,11 +269,27 @@ class Store:  # pylint: disable=too-many-instance-attributes,too-many-public-met
                 text = self._key_text[name] = json.dumps(done, separators=(",", ":"))
             yield text
 
+    def requires_of(self, name, key):
+        """What the release of (ecosystem, package) `name` at version `key` requires:
+        [(package, (introduced key or None, fixed key or None))]; [] when it lists none."""
+        known = self.releases.get(name, ())
+        at = bisect.bisect_left(known, (key,))
+        return known[at][2] if at < len(known) and known[at][0] == key else []
+
+    def _via(self, packages):
+        """For each package a deployment runs, the top-level packages that bring it in."""
+        if not packages:
+            return {}
+        return deps.via({name: running[0] for name, running in packages.items()},
+                        self.requires_of)
+
     def exposure_doc(self, dep_id, advisory_id, exposure):
-        """An exposure (spec §9)."""
+        """An exposure (spec §9, stage 3)."""
+        name = (exposure["ecosystem"], exposure["package"])
         return {"deployment_id": dep_id, "advisory_id": advisory_id,
                 "ecosystem": exposure["ecosystem"], "package": exposure["package"],
                 "version": exposure["version"],
+                "via": self.deployments[dep_id]["via"].get(name, []),
                 "opened_day": exposure["opened_day"], "fix_by": exposure["fix_by"],
                 "exploited": self.advisories[advisory_id]["exploited_day"] is not None,
                 "overdue": self.day > exposure["fix_by"]}
@@ -314,9 +340,10 @@ class Store:  # pylint: disable=too-many-instance-attributes,too-many-public-met
                              "packages": {name: running[0]
                                           for name, running in d["packages"].items()}}
                          for i, d in self.deployments.items()},
-            releases={name: [(key, text) for key, text in known
+            releases={name: [(key, text, requires) for key, text, requires in known
                              if (name[0], name[1], key) not in self.yanked]
                       for name, known in self.releases.items()},
+            requires_of=self.requires_of,
             advisories={i: {"ecosystem": a["ecosystem"], "package": a["package"],
                             "ranges": a["parsed"], "severity": a["severity"],
                             "exploited_day": a["exploited_day"], "likelihood": a["likelihood"],

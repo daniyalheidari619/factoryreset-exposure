@@ -269,7 +269,7 @@ class FlowTests(Base):
     def test_release_duplicate_and_unknown_release(self):
         body = {"package": "libz", "version": "1.0.0", "day": 0}
         self.assertEqual(self.ok(self.node.post("/releases", FEED, body), 201),
-                         {"release": {"ecosystem": "plain", **body}})
+                         {"release": {"ecosystem": "plain", **body, "requires": []}})
         self.code(self.node.post("/releases", FEED, body), 409, "already_released")
         self.code(self.node.post("/deployments/d1/scans", SCANNER,
                                  {"day": 0, "packages": [{"package": "libz", "version": "1.1.0"}]}),
@@ -283,7 +283,7 @@ class FlowTests(Base):
         got = self.ok(self.node.call("GET", "/exposures", OPS), 200)
         self.assertEqual(got, {"has_more": False, "exposures": [
             {"deployment_id": "d1", "advisory_id": "A1", "ecosystem": "plain", "package": "libz",
-             "version": "1.0.0", "opened_day": 0, "fix_by": 30, "exploited": False,
+             "version": "1.0.0", "via": ["libz"], "opened_day": 0, "fix_by": 30, "exploited": False,
              "overdue": False}]})
         self.ok(self.node.post("/deployments/d1/scans", SCANNER,
                                {"day": 2, "packages": [{"package": "libz", "version": "1.1.0"}]}), 200)

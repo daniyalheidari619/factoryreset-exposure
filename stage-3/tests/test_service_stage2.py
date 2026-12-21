@@ -65,7 +65,7 @@ class EcosystemTests(Stage2):
         got = self.ok(self.node.post("/releases", FEED, {"package": "libz", "version": "1.0.0",
                                                          "day": 0}), 201)
         self.assertEqual(got, {"release": {"ecosystem": "plain", "package": "libz",
-                                           "version": "1.0.0", "day": 0}})
+                                           "version": "1.0.0", "day": 0, "requires": []}})
         got = self.ok(self.node.post("/advisories", FEED, advisory("heron", fixed="2.0")), 201)
         self.assertEqual(got["advisory"]["ecosystem"], "heron")
         got = self.ok(self.node.call("GET", "/advisories/A1", OPS), 200)
@@ -207,7 +207,7 @@ class YankTests(Stage2):
         with mock.patch.object(api.planner, "plan_upgrades",
                                lambda day, slots, view: seen.append(view) or []):
             self.ok(self.node.post("/plans", OPS, {"day": 0, "slots": 1}), 201)
-        texts = [text for _, text in seen[0].releases[("wren", "libz")]]
+        texts = [release[1] for release in seen[0].releases[("wren", "libz")]]
         self.assertEqual(texts, ["1.0.0", "1.2.0"])
         self.assertEqual(seen[0].releases[("wren", "libz")][0][0], versions.key("wren", "1.0.0"))
 
@@ -339,7 +339,9 @@ class PlanViewTests(Stage2):
         self.assertEqual(view.deployments["d1"]["windows"], {0, 3})
         self.assertIs(view.deployments["d1"]["frozen"], False)
         self.assertEqual(view.releases[("heron", "libz")],
-                         [(versions.key("heron", "1.0"), "1.0"), (versions.key("heron", "2.0"), "2.0")])
+                         [(versions.key("heron", "1.0"), "1.0", []),
+                          (versions.key("heron", "2.0"), "2.0", [])])
+        self.assertEqual(view.requires_of(("heron", "libz"), versions.key("heron", "2.0")), [])
         adv = view.advisories["A1"]
         self.assertEqual((adv["ecosystem"], adv["package"], adv["severity"], adv["likelihood"],
                           adv["published_day"], adv["exploited_day"]),

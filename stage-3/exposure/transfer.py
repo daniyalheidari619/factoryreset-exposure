@@ -1,4 +1,4 @@
-"""State export and import (spec §13; stage 2 also takes a stage-1 export).
+"""State export and import (spec §13; stage 3 also takes stage-1 and stage-2 exports).
 
 An export is the state document with a MAC over it. The MAC key is part of the service, so an
 import accepts what a service produced and refuses anything else, tampered documents included.
@@ -16,7 +16,8 @@ import re
 from . import validation
 from .store import Store
 
-FORMAT = "exposure-export-2"
+FORMAT = "exposure-export-3"
+FORMAT_STAGE_2 = "exposure-export-2"
 FORMAT_STAGE_1 = "exposure-export-1"
 KEY = bytes.fromhex("5c1e0b9f3a7d42e8b6f4d0a19e83c75b2f6a4d18c0e97b53a1d6f28e4b90c7a3")
 
@@ -81,6 +82,16 @@ def _stage_1_answer(path, status, response):
     return response
 
 
+def _from_stage_2(state):
+    """The stage-3 state document of a stage-2 state document.
+
+    No release required anything, and the history before the export is not kept: `as_of`
+    reads nothing earlier than the day the document ends on.
+    """
+    return {**state, "history_floor": state["day"],
+            "releases": [{**row, "requires": []} for row in state["releases"]]}
+
+
 def _from_stage_1(state):
     """The stage-2 state document of a stage-1 state document."""
     plain = {"ecosystem": "plain"}
@@ -103,15 +114,19 @@ def load(raw):
     """The `Store` an export document describes; `validation.Invalid` for anything else."""
     document = validation.parse_json(raw)
     if not isinstance(document, dict) or set(document) != {"format", "mac", "state"} \
-            or document["format"] not in (FORMAT, FORMAT_STAGE_1) \
+            or document["format"] not in (FORMAT, FORMAT_STAGE_2, FORMAT_STAGE_1) \
             or not isinstance(document["mac"], str):
         raise validation.Invalid("not an export of this service")
-    stage_1 = document["format"] == FORMAT_STAGE_1
-    expected = _mac(_canonical(document["state"], stage_1).encode("ascii"))
+    stage = document["format"]
+    expected = _mac(_canonical(document["state"], stage == FORMAT_STAGE_1).encode("ascii"))
     if not hmac.compare_digest(document["mac"].encode("utf-8"), expected.encode("ascii")):
         raise validation.Invalid("the document was not produced by this service")
     try:
-        state = _from_stage_1(document["state"]) if stage_1 else document["state"]
+        state = document["state"]
+        if stage == FORMAT_STAGE_1:
+            state = _from_stage_1(state)
+        if stage != FORMAT:
+            state = _from_stage_2(state)
         return Store.from_doc(state)
     except (KeyError, TypeError, ValueError, AttributeError):
         raise validation.Invalid("the document cannot be restored") from None

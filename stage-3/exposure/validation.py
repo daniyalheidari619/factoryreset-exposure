@@ -140,17 +140,49 @@ def windows(value):
     return list(value)
 
 
+MAX_REQUIRES = 10
+
+
+def _requirement(ecosystem, package, one):
+    """One requirement of a release: {"package", "range": {"introduced", "fixed"}}."""
+    _fields(one, ("package", "range"))
+    name = package_name(one["package"])
+    if name == package:
+        raise Invalid("a release cannot require its own package")
+    bounds = _range(ecosystem, one["range"])
+    try:
+        domain.parse_ranges(ecosystem, [bounds])
+    except ValueError as error:
+        raise Invalid(str(error)) from None
+    return {"package": name, "range": bounds}
+
+
+def _requires(ecosystem, package, listed):
+    if not isinstance(listed, list) or len(listed) > MAX_REQUIRES:
+        raise Invalid(f"requires must be a list of at most {MAX_REQUIRES} requirements")
+    found = [_requirement(ecosystem, package, one) for one in listed]
+    names = [one["package"] for one in found]
+    if len(set(names)) != len(names):
+        raise Invalid("a package is required more than once")
+    return found
+
+
 def parse_release(body):
     """POST /releases."""
-    _fields(body, ("package", "version", "day"), ("ecosystem",))
+    _fields(body, ("package", "version", "day"), ("ecosystem", "requires"))
     ecosystem = _ecosystem(body)
-    return {"ecosystem": ecosystem, "package": package_name(body["package"]),
-            "version": version(ecosystem, body["version"]), "day": _day(body["day"])}
+    package = package_name(body["package"])
+    return {"ecosystem": ecosystem, "package": package,
+            "version": version(ecosystem, body["version"]), "day": _day(body["day"]),
+            "requires": _requires(ecosystem, package, body.get("requires", []))}
 
 
 def parse_yank(body):
     """POST /yanks."""
-    return parse_release(body)
+    _fields(body, ("package", "version", "day"), ("ecosystem",))
+    ecosystem = _ecosystem(body)
+    return {"ecosystem": ecosystem, "package": package_name(body["package"]),
+            "version": version(ecosystem, body["version"]), "day": _day(body["day"])}
 
 
 def _range(ecosystem, one):
