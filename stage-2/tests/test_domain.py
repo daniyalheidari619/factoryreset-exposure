@@ -35,7 +35,7 @@ class ParseVersionTests(unittest.TestCase):
 
 class RangeTests(unittest.TestCase):
     def test_lower_is_inclusive_and_upper_is_exclusive(self):
-        ranges = parse_ranges(
+        ranges = parse_ranges("plain",
             [{"introduced": "1.2.0", "fixed": "2.0.0"}]
         )
         self.assertFalse(inside((1, 1, 99), ranges))
@@ -44,7 +44,7 @@ class RangeTests(unittest.TestCase):
         self.assertFalse(inside((2, 0, 0), ranges))
 
     def test_null_bounds_are_unbounded_and_ranges_are_union(self):
-        ranges = parse_ranges(
+        ranges = parse_ranges("plain",
             [
                 {"introduced": None, "fixed": "1.0.0"},
                 {"introduced": "3.0.0", "fixed": None},
@@ -68,7 +68,25 @@ class RangeTests(unittest.TestCase):
         ):
             with self.subTest(invalid=invalid):
                 with self.assertRaises(ValueError):
-                    parse_ranges(invalid)
+                    parse_ranges("plain", invalid)
+
+    def test_ranges_use_the_advisory_ecosystem_order(self):
+        ranges = parse_ranges(
+            "heron", [{"introduced": "1.0.dev0", "fixed": "1.0a1"}]
+        )
+        introduced, fixed = ranges[0]
+        self.assertTrue(inside(introduced, ranges))
+        self.assertFalse(inside(fixed, ranges))
+        with self.assertRaises(ValueError):
+            parse_ranges(
+                "heron", [{"introduced": "2.0", "fixed": "2.0.0"}]
+            )
+
+    def test_range_bounds_reject_versions_from_another_grammar(self):
+        with self.assertRaises(ValueError):
+            parse_ranges("wren", [{"introduced": "1.2", "fixed": None}])
+        with self.assertRaises(ValueError):
+            parse_ranges("unknown", [{"introduced": None, "fixed": None}])
 
 
 class ExposureWeightTests(unittest.TestCase):

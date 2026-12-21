@@ -1,23 +1,17 @@
 """Domain rules for exposure versions, ranges, deadlines, and risk weights."""
 
-import re
-
-
-_VERSION_RE = re.compile(r"(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\Z")
+from .versions import ECOSYSTEMS, key
 
 
 def parse_version(text):
-    """Parse a spec-compliant version into a numeric tuple."""
-    if not isinstance(text, str):
-        raise ValueError("version must be text")
-    match = _VERSION_RE.fullmatch(text)
-    if match is None:
-        raise ValueError("invalid version")
-    return tuple(int(part) for part in match.groups())
+    """Parse a plain version for legacy callers."""
+    return key("plain", text)
 
 
-def parse_ranges(ranges):
-    """Validate API-shaped ranges and return (introduced, fixed) tuples."""
+def parse_ranges(ecosystem, ranges):
+    """Validate API-shaped ranges and return ecosystem-specific key bounds."""
+    if not isinstance(ecosystem, str) or ecosystem not in ECOSYSTEMS:
+        raise ValueError("unknown ecosystem")
     if not isinstance(ranges, list) or not 1 <= len(ranges) <= 10:
         raise ValueError("ranges must contain 1 to 10 entries")
 
@@ -28,8 +22,8 @@ def parse_ranges(ranges):
 
         introduced_text = item["introduced"]
         fixed_text = item["fixed"]
-        introduced = None if introduced_text is None else parse_version(introduced_text)
-        fixed = None if fixed_text is None else parse_version(fixed_text)
+        introduced = None if introduced_text is None else key(ecosystem, introduced_text)
+        fixed = None if fixed_text is None else key(ecosystem, fixed_text)
         if introduced is not None and fixed is not None and introduced >= fixed:
             raise ValueError("introduced must be older than fixed")
         parsed.append((introduced, fixed))
