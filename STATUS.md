@@ -17,7 +17,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | H1 rank by closed weight | builder | worktree run/wt-s1-h1, planner.py | R30 | KEEP a9a527d, merged: default 71.74M→39.00M (-45.6%), largest 228.38M→121.72M (-46.7%), 0 failures |
 | H2 next-window horizon score (on H1) | builder | worktree run/wt-s1-h2, planner.py | R30 | DROP 3349ec0: screen vs H1 default +14.0% loss, largest +15.8% |
 | H4 future-proof version choice (on H2) | builder | worktree run/wt-s1-h4, planner.py | R30 | superseded by H4b 8921ee8 (branch s1-h4b, on H1); queued after H3. Timing median 0.17 s (H1 0.14 s) |
-| H3 expected exploitation via likelihood (on H1) | designer | worktree run/wt-s1-h3, planner.py + view seam | R30 | 0105d72 (branch s1-h3, on H1; view seam store.py:265-268); queued for co-lead after H4 |
+| H3 expected exploitation via likelihood (on H1) | designer | worktree run/wt-s1-h3, planner.py + view seam | R30 | DROP 0105d72: screen vs H1 default +2.6% loss, largest +2.1% |
 
 ## Open requests
 - builder: idle (next hypothesis alternates to designer)
@@ -32,8 +32,9 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 - D1-D5 in run/s1-plan.md: Python 3.12 stdlib + one lock; fsynced journal before reply; /tokens role XOR team_id; HMAC-signed export; Idempotency-Key checked at body step.
 - D6 Dispatched after resolving all three co-lead objections in writing (R1 owner+check, R33 provenance review, R1 check wording: packages only by scans; exposures by scans/publication; plans/changes neither).
 
+- D9 Stop rule met (H2, H3 both gained <2%); H4b, queued before the second miss, gets the last screen. No new hypotheses in stage 1.
 - D8 Final plan verification uses check_plan (rule 3/4), not equality with §14 (auditor: §14 is a starting point, not a requirement).
 - D7 Builder takes H1 and H2 back to back because the designer is busy on WI-1.3 (keeps both seats busy); designer takes H3.
 
 ## Machine rule
-One heavy run (harness, Docker, measurement, timing) at a time; holder announces start and "machine free". Current holder: CO-LEAD (H3 screen). Then verifier light probes, then co-lead H4b screen.
+One heavy run (harness, Docker, measurement, timing) at a time; holder announces start and "machine free". Current holder: CO-LEAD (H4b screen). Then verifier gaps 1-4 on the final main.
