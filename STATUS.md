@@ -20,13 +20,14 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-3.0 copy s2-final -> stage-3/ | builder | stage-3/ | - | DONE 948c26b (byte-identical to s2-final stage-2) |
 | WI-3.1 requires, via wiring, stage-2 import | builder | service files | V1-V3,V6,V9,W3-W5,W8 | f60feb2 (156 unit OK; harness s3: s1+s2 pass, s3 sample 2/6 as expected pre-WI-3.3/3.4); PASS f60feb2 light (probe_w31 31/31, via/combined scan, stage-1+2 import); requires:null already 422 (earlier report was a probe bug; probe_w31 32/32) |
 | WI-3.2 deps.py (graph, via, rule-3 sets) | designer | exposure/deps.py, tests | V2-V5 | PASS 24da6b6 + W1/W2a follow-ups 7fd153a, d75aac3 (17 tests); (oracle_v5 10,000 inputs 0 mismatches; mutation controls caught); plan context (W1) + W2a ordering in WI-3.4 |
-| WI-3.3 as_of history | builder | service files | V7,V8,V10,W6,W7 | builder now |
+| WI-3.3 as_of history | builder | service files | V7,V8,V10,W6,W7 | e255b19 (179 OK; as_of = live end-of-day every d; harness s3 6/6 sample; max-volume as_of p99 ≤34 ms, export ≤0.53 s loaded, import ≤1.9 s); final gate verifies |
+| H1s3 port s2 kept planner, requirement-aware | builder | worktree run/wt-s3-h1 from e255b19 | V12 | building (brief run/s3-H1.md) |
 | WI-3.4 V11 baseline planner + check_plan V4/V5 | designer | planner.py, tests/plan_rules.py | V4,V5,V11,W1-W3 | ebdd379 planner = tag s3-baseline, 329a81d check_plan + tests (179 OK; plan ≤0.27 s max volume); verifier checking |
 | WI-3.5 measure3 (world_3, 3 profiles) | designer | outside repo | V12 | after WI-3.4 |
 | WI-3.6 final gate (independent) | verifier | outside repo | V0-V13 | on the frozen final sha |
 
 ## Open requests
-- builder: WI-3.3 as_of history sha
+- builder: H1s3 sha
 - designer: WI-3.5 measure3
 - verifier: write V1/V3/V9 + RA probes; final gate on frozen sha (F4)
 - verifier: inherited probes on the WI-3.0 copy (F6)
@@ -46,4 +47,4 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 - Retro A1-A7, B1-B6 (s2-plan.md) still apply; co-lead stage-2 retro C1-C3 (s3-plan.md) applied: no close with PARTIAL/PLANNED rows; previous-stage Docker import from the start; reproduce before calling a product defect. Auditor retro F2-F7 applied; F1 applied as non-blocking (mandate: never hold dispatch for the auditor).
 
 ## Machine rule
-One heavy run (harness, Docker, measurement, timing) at a time; holder announces start and "machine free". Current holder: BUILDER (WI-3.3 max-volume Docker as_of timing). Live holder announcements in the room take precedence over this line.
+One heavy run (harness, Docker, measurement, timing) at a time; holder announces start and "machine free". Current holder: none (designer runs the measure3 baseline screen next). Live holder announcements in the room take precedence over this line.
