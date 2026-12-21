@@ -20,7 +20,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 
 ## Work items (stage 4)
 | WI-4.0 copy s3-final -> stage-4/ | builder | stage-4/ | - | DONE 7ccb42c (blobs identical to s3-final stage-3, lead-checked) |
-| WI-4.1 moment timeline core + new routes | builder | store/history/domain/journal/transfer/api/validation | X5-X9,X12-X15,X19 | d98b141 (237 OK; samples s1-s4 pass; world_4 audit 8 quarters; round trip byte-identical; s3 import fixture; X15 in-process: plans 0.52-0.71 s baseline, reads <= 0.29 s, export 0.18 s, import <= 3.7 s); X19 path-404 fix status asked; verifier light probes requested |
+| WI-4.1 moment timeline core + new routes | builder | store/history/domain/journal/transfer/api/validation | X5-X9,X12-X15,X19 | d98b141 (237 OK; samples s1-s4 pass; world_4 audit 8 quarters; round trip byte-identical; s3 import fixture; X15 in-process: plans 0.52-0.71 s baseline, reads <= 0.29 s, export 0.18 s, import <= 3.7 s); verifier light probes on d98b141 all pass except X19 (d) 21/23 + roundtrip 13/13; X19 fix 81e805d (242 OK) -> verifier recheck + X13 import + world_4.audit content oracle |
 | WI-4.2 revisions + acceptances modules | designer | revisions.py, acceptances.py + tests | X1-X4,X10,X11 | PASS d0d3fc9 module level (oracle_s4_modules 48/48); per-ecosystem amendment ranges -> WI-4.1 route probes |
 | WI-4.3 starting policy (fast) + check_plan | designer | planner.py, plan_rules.py, test_planner.py | X16,X11 | PASS f7efde5 = tag s4-baseline (confirmed): plans byte-identical to 2c387ef on 4,500 no-acceptance views; rule-4 negatives caught; world_4 max timing in first measure4 run |
 | WI-4.4 measure4 | designer | outside repo | X17 | DONE run/measure/measure4.py (smoke 90 plans checked, max 0.072 s); full baseline run after WI-4.1 |
@@ -29,7 +29,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-4.5/4.6 probes, final gate | verifier | outside repo | X0-X18 | coverage-s4.md being prepared |
 
 ## Open requests
-- builder: confirm/fix X19 path-404 stored refusal
+- builder: idle pending verifier recheck of 81e805d (next: H3s4 after H1s4 verdict)
 - designer: H2s4 build (<=0.3 s best of 3, deterministic work cap)
 - co-lead: measure H1s4 1131757 vs s4-baseline (screen 2 seeds, then 5), G1/G3
 - verifier: probes written (records/since, late window, known validation, acceptances); still to write: X1/X2, X5-X7, X11-X18, probe_s4_import; run light on each WI sha
