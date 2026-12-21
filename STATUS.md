@@ -20,9 +20,10 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-2.2 service changes | builder | api/store/validation/journal/transfer | T0-T4,T6,T7,T13-T15 | PASS 95b51f2 (106 unit; versions 161/162, lifecycle, import 17/17, R1-R39 115/117, closeout 18/18; misses are plan checks waiting on WI-2.4) |
 | WI-2.3 dashboard | designer | exposure/dashboard.py (+1 route line) | T16 | PASS 7376281 (headless Chrome 38/38, no external host) |
 | WI-2.4 T17 baseline planner + check_plan slots | builder | planner.py, tests/plan_rules.py | T12,T17,T22,T25 | 0a541f7 = tag s2-baseline; light PASS (102 unit, versions 162/162, lifecycle 37/37, R1-R39 117/117, closeout, gaps 23/23); in-process PASS 22/22 (T17 = reference on 400 views, T25 controls, T22) |
-| WI-2.6 byte-exact stage-1 replay | builder | transfer.py (+tests) | T15/D12 | handed over (builder now) |
+| WI-2.6 byte-exact stage-1 replay | builder | transfer.py (+tests) | T15/D12 | eae5776 (byte-exact replay vs real s1-final bytes, 14 requests; 111 unit OK) + edc20da (T22/T23/T25 tests); verifier at final gate |
 | WI-2.5 measure world_2 | designer | outside repo run/measure | T18 | DONE run/measure/measure2.py (baseline screen after s2-baseline tag) |
 | H1s2 port stage-1 kept planner + slot sharing | designer | worktree run/wt-s2-h1, planner.py | T18 | building (brief run/s2-H1.md) |
+| H2s2 slot-level greedy | builder | worktree run/wt-s2-h2 from s2-baseline | T18 | building (brief run/s2-H2.md) |
 
 ## Open requests
 - builder: WI-2.4 sha (tag s2-baseline)
