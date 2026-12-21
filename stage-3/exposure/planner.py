@@ -353,12 +353,14 @@ class _Choice:
         """Collect sets of `size` upgrades (any number when `size` is None) into `found`."""
         if len(found) >= limit or not self._narrow(domains, touched):
             return
-        must = sum(1 for node, values in domains.items()
-                   if node not in self.planned and self.current[node] not in values)
-        fixed = [node for node, values in domains.items() if node not in self.planned
-                 and len(values) == 1 and self.current[node] not in values]
-        if (size is not None and must > size) or (left is not None and sum(
-                self._price(node, next(iter(domains[node]))) for node in fixed) > left):
+        forced = [node for node, values in domains.items()
+                  if node not in self.planned and self.current[node] not in values]
+        fixed = [node for node in forced if len(domains[node]) == 1]
+        if size is not None and len(forced) > size:
+            return
+        if left is not None and sum(
+                min(self._price(node, version) for version in domains[node])
+                for node in forced) > left:
             return
         if size is not None and len(fixed) == size:
             # The upgrades are all chosen: every other package stays as it is.
@@ -481,6 +483,7 @@ class _Plan:
         self.dirty = set()
         self.set_cache = {}
         self.impossible = set()      # problems known to have no closing set
+        self.too_costly = {}         # (deployment, package) -> (stamp, a budget no set fits)
         self.requirement_memo = {}
         self.fit_memo = {}           # what _Choice learns about versions going together
 
@@ -808,7 +811,14 @@ class _Plan:
         fitting = [s for s in cached[1] if _new_slots(s, self.used_slots) <= left]
         if fitting or not cached[1]:
             return fitting
-        return self._choice(dep_id, name).solutions(left, SET_LIMIT, self._rank(dep_id))
+        # Sets exist but none fits. A budget that failed stays failed as slots get used.
+        failed = self.too_costly.get((dep_id, name))
+        if failed is not None and failed[0] == stamp and left <= failed[1]:
+            return []
+        fitting = self._choice(dep_id, name).solutions(left, SET_LIMIT, self._rank(dep_id))
+        if not fitting:
+            self.too_costly[(dep_id, name)] = (stamp, left)
+        return fitting
 
     def requirements_on(self, name, version):
         """What a release requires, as {required name: (introduced, fixed)}."""
