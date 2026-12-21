@@ -22,6 +22,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-2.4 T17 baseline planner + check_plan slots | builder | planner.py, tests/plan_rules.py | T12,T17,T22,T25 | 0a541f7 = tag s2-baseline; light PASS (102 unit, versions 162/162, lifecycle 37/37, R1-R39 117/117, closeout, gaps 23/23); in-process PASS 22/22 (T17 = reference on 400 views, T25 controls, T22) |
 | WI-2.6 byte-exact stage-1 replay | builder | transfer.py (+tests) | T15/D12 | eae5776 (byte-exact replay vs real s1-final bytes, 14 requests; 111 unit OK) + edc20da (T22/T23/T25 tests); light PASS at eae5776 (111 unit, all light probes, import 20/20 byte-exact on fixture); fresh s1-final export at final gate |
 | WI-2.7 export latency margin (R8: GET /_test/export must answer <1 s; one 2.0 s spike seen at 13.5 MB) | builder | transfer.py/store.py export path | R8/T0 | DONE c90d3e8: export 0.075->0.019 s in-process at 16.6 MB, bytes unchanged (test vs old path), 122 OK; 2.0 s spike was machine contention |
+| WI-2.8 dashboard clears rows+summary on error (spec: "No part of the fleet is shown with it"; insurance beyond hidden) | designer | dashboard.py (+tests) | T16/T24 | handed over |
 | WI-2.5 measure world_2 | designer | outside repo run/measure | T18 | DONE run/measure/measure2.py (baseline screen after s2-baseline tag) |
 | H1s2 port stage-1 kept planner + slot sharing | designer | worktree run/wt-s2-h1, planner.py | T18 | KEEP a90c784, merged 217da09: 5-seed vs s2-baseline default 58.76M->28.31M (-51.8%), largest 180.54M->70.09M (-61.2%), 0 failures, plan max 0.055 s |
 | H2s2 slot-level greedy | builder | worktree run/wt-s2-h2 from s2-baseline | T18 | KEEP 148313d vs H1s2: default 28.31M->24.14M (-14.7%), largest 70.09M->59.93M (-14.5%), 0 failures, plan max 0.041 s; merged 315809a (113 OK) = best-kept |
@@ -31,9 +32,9 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 
 ## Open requests
 - builder: WI-2.4 sha (tag s2-baseline)
-- designer: idle until H5s2 verdict
+- designer: WI-2.8 dashboard error clears DOM rows/summary
 - verifier: FINAL stage-2 gate on c90d3e8
-- auditor: riskiest stage-2 requirements for the gate
+- auditor: delivered 5 gate probes (import bytes, B6 refusal after rotation+kill -9, yank identity + freeze bounds, dashboard rows/error/same-origin, 50-in-flight race + export cache)
 - builder: review designer's route seam 7376281
 - verifier: T20-T25 probes + coverage-s2.md update; final stage-2 gate on the final main (after WI-2.6 + hypothesis loop) on the WI-2.4 sha (plans, stage-1 import, R1-R39, kill -9, xfer, refusal replay, load, network none, harness)
 - verifier: run/verify/coverage-s2.md created (all PLANNED); stage-2 probes per WI as they land (stage-1 closeout R5 tiers / R15 nested / R7 --network none: PASS read-only on s1-final, probe_closeout.py; no stage-1 gaps)
