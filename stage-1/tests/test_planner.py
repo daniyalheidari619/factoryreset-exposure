@@ -1,0 +1,218 @@
+import random
+import time
+import unittest
+from types import SimpleNamespace
+
+from exposure.planner import plan_upgrades
+
+
+def _view():
+    return {
+        "deployments": {
+            "d1": {
+                "criticality": 2,
+                "windows": {0, 1},
+                "packages": {"lib": (1, 0, 0), "tool": (1, 0, 0)},
+            },
+            "d2": {
+                "criticality": 5,
+                "windows": {0, 1},
+                "packages": {"lib": (1, 0, 0)},
+            },
+        },
+        "releases": {
+            "lib": [(1, 0, 0), (1, 1, 0), (2, 0, 0)],
+            "tool": [(1, 0, 0), (1, 1, 0)],
+        },
+        "advisories": {
+            "A1": {
+                "package": "lib",
+                "ranges": [((1, 0, 0), (1, 1, 0))],
+                "severity": 70,
+                "exploited_day": None,
+            },
+            "A2": {
+                "package": "lib",
+                "ranges": [((1, 0, 0), (2, 0, 0))],
+                "severity": 90,
+                "exploited_day": 0,
+            },
+            "A3": {
+                "package": "tool",
+                "ranges": [((1, 0, 0), None)],
+                "severity": 100,
+                "exploited_day": None,
+            },
+        },
+        "exposures": [
+            {"deployment_id": "d1", "advisory_id": "A1", "fix_by": 30},
+            {"deployment_id": "d1", "advisory_id": "A2", "fix_by": 7},
+            {"deployment_id": "d1", "advisory_id": "A3", "fix_by": 7},
+            {"deployment_id": "d2", "advisory_id": "A1", "fix_by": 30},
+        ],
+    }
+
+
+class PlannerTests(unittest.TestCase):
+    def test_day_windows_package_scope_newer_release_and_closure(self):
+        view = _view()
+        result = plan_upgrades(7, 5, view)
+        self.assertEqual(
+            result,
+            [
+                {"deployment_id": "d1", "package": "lib", "version": "2.0.0"},
+                {"deployment_id": "d2", "package": "lib", "version": "1.1.0"},
+            ],
+        )
+        self.assertNotIn("tool", [upgrade["package"] for upgrade in result])
+
+    def test_only_deployments_with_a_window_for_the_plan_day_are_eligible(self):
+        view = _view()
+        view["deployments"]["d2"]["windows"] = {1}
+        result = plan_upgrades(7, 5, view)
+        self.assertEqual(
+            result,
+            [{"deployment_id": "d1", "package": "lib", "version": "2.0.0"}],
+        )
+
+    def test_slots_zero_and_limits_plan_size(self):
+        view = _view()
+        self.assertEqual(plan_upgrades(7, 0, view), [])
+        self.assertEqual(len(plan_upgrades(7, 1, view)), 1)
+
+    def test_requires_a_newer_released_version(self):
+        view = _view()
+        view["releases"]["lib"] = [(1, 0, 0)]
+        self.assertEqual(plan_upgrades(7, 5, view), [])
+
+    def test_accepts_attribute_backed_view(self):
+        view = _view()
+        expected = plan_upgrades(7, 5, view)
+        self.assertEqual(
+            plan_upgrades(7, 5, SimpleNamespace(**view)),
+            expected,
+        )
+
+    def test_one_upgrade_per_deployment_and_package(self):
+        view = _view()
+        result = plan_upgrades(7, 10, view)
+        pairs = [(row["deployment_id"], row["package"]) for row in result]
+        self.assertEqual(len(pairs), len(set(pairs)))
+        self.assertEqual(len(result), 2)
+
+    def test_selects_oldest_newer_release_outside_this_advisory(self):
+        view = _view()
+        result = plan_upgrades(7, 2, view)
+        self.assertEqual(result[1]["version"], "1.1.0")
+
+    def test_skips_exposures_without_any_closing_release(self):
+        view = _view()
+        view["releases"]["tool"].append((2, 0, 0))
+        self.assertEqual(
+            plan_upgrades(7, 10, view),
+            [
+                {"deployment_id": "d1", "package": "lib", "version": "2.0.0"},
+                {"deployment_id": "d2", "package": "lib", "version": "1.1.0"},
+            ],
+        )
+
+    def test_weight_then_identifier_tie_breaks_and_output_is_deterministic(self):
+        view = _view()
+        expected = plan_upgrades(7, 10, view)
+        self.assertEqual(expected[0]["deployment_id"], "d1")
+        shuffled = dict(view)
+        shuffled["exposures"] = list(reversed(view["exposures"]))
+        self.assertEqual(plan_upgrades(7, 10, shuffled), expected)
+
+        # With equal weights, deployment ID and then advisory ID determine order.
+        tie_view = {
+            "deployments": {
+                "d2": {"criticality": 1, "windows": {0}, "packages": {"p": (1, 0, 0)}},
+                "d1": {"criticality": 1, "windows": {0}, "packages": {"p": (1, 0, 0)}},
+            },
+            "releases": {"p": [(1, 0, 0), (2, 0, 0), (3, 0, 0)]},
+            "advisories": {
+                "B": {"package": "p", "ranges": [((1, 0, 0), (2, 0, 0))],
+                      "severity": 1, "exploited_day": None},
+                "A": {"package": "p", "ranges": [((1, 0, 0), (3, 0, 0))],
+                      "severity": 1, "exploited_day": None},
+            },
+            "exposures": [
+                {"deployment_id": "d2", "advisory_id": "B", "fix_by": 10},
+                {"deployment_id": "d1", "advisory_id": "B", "fix_by": 10},
+                {"deployment_id": "d1", "advisory_id": "A", "fix_by": 10},
+            ],
+        }
+        self.assertEqual(
+            plan_upgrades(0, 10, tie_view),
+            [
+                {"deployment_id": "d1", "package": "p", "version": "3.0.0"},
+                {"deployment_id": "d2", "package": "p", "version": "2.0.0"},
+            ],
+        )
+
+    def test_uses_oldest_version_after_multiple_ranges(self):
+        view = {
+            "deployments": {
+                "d": {"criticality": 1, "windows": {0}, "packages": {"p": (1, 0, 0)}}
+            },
+            "releases": {"p": [(1, 0, 0), (1, 1, 0), (1, 2, 0), (2, 0, 0)]},
+            "advisories": {
+                "A": {
+                    "package": "p",
+                    "ranges": [((1, 0, 0), (1, 1, 0)), ((1, 1, 0), (1, 2, 0))],
+                    "severity": 1,
+                    "exploited_day": None,
+                }
+            },
+            "exposures": [{"deployment_id": "d", "advisory_id": "A", "fix_by": 9}],
+        }
+        self.assertEqual(
+            plan_upgrades(0, 1, view),
+            [{"deployment_id": "d", "package": "p", "version": "1.2.0"}],
+        )
+
+    def test_maximum_volume_finishes_within_budget(self):
+        # 300 deployments x one package x 600 advisories = 180,000 open rows.
+        releases = [(1, 0, index) for index in range(3000)]
+        releases[-1] = (2, 0, 0)
+        deployments = {
+            f"d{index:03}": {
+                "criticality": index % 5 + 1,
+                "windows": {0},
+                "packages": {"p": (1, 0, 0)},
+            }
+            for index in range(300)
+        }
+        advisories = {
+            f"A{index:03}": {
+                "package": "p",
+                "ranges": [((1, 0, 0), (1, 0, 1))],
+                "severity": index % 101,
+                "exploited_day": None,
+            }
+            for index in range(600)
+        }
+        exposures = [
+            {"deployment_id": deployment_id, "advisory_id": advisory_id, "fix_by": 100}
+            for deployment_id in deployments
+            for advisory_id in advisories
+        ]
+        random.Random(1).shuffle(exposures)
+        view = {
+            "deployments": deployments,
+            "releases": {"p": releases},
+            "advisories": advisories,
+            "exposures": exposures,
+        }
+
+        started = time.perf_counter()
+        result = plan_upgrades(0, 1000, view)
+        elapsed = time.perf_counter() - started
+
+        self.assertEqual(len(result), 300)
+        self.assertLessEqual(elapsed, 0.3, f"planner took {elapsed:.3f}s")
+
+
+if __name__ == "__main__":
+    unittest.main()
