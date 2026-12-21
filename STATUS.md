@@ -31,7 +31,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 - builder: idle
 - designer: idle until verdicts (measure3.py delivered at run/measure/measure3.py)
 - builder: WI-3.7 make s3-baseline fast with IDENTICAL plans (planner.py baseline policy; equality test vs ebdd379 on random views + world_3 no request > 1 s); lead re-tags s3-baseline
-- co-lead: H1s3 vs fast s3-baseline with measure3.py once both land
+- co-lead: official screen done (run/measure/measure3.py): H1s3 6/6 quarters OK, max plan 0.41 s; s3-baseline failed all 6 even at 30 s -> waits for WI-3.7
 - verifier: write V1/V3/V9 + RA probes; final gate on frozen sha (F4)
 - verifier: inherited probes on the WI-3.0 copy (F6)
 - auditor: delivered W1-W9 + 5 risk probes (as_of fidelity, rule 3/4 sets, requires/via, imports + ordering, restart/load); verifier folds them in
