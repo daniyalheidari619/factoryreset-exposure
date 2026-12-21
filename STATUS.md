@@ -32,7 +32,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-4.5/4.6 probes, final gate | verifier | outside repo | X0-X18 | coverage-s4.md being prepared |
 
 ## Open requests
-- builder: idle until H4s4 verdict (merges on KEEP)
+- builder: WI-4.8 (X15): main H3s4 plan 1.096 s (int seed 1 default, load 3.99-6.25, eligible) -> profile + identity-preserving speed-up on s4-perf2 from f31a9dc
 - designer: H2s4c 9de9abb on s4-h2c (64-node budget + greedy fill; 254 OK; max plan 0.468 s largest); measured after H4s4 regardless (G2 repair); rebase if H4s4 KEEP
 - co-lead: H4s4 d34702a 5 seeds vs f31a9dc; then H2s4c 9de9abb
 - verifier: X5-X7, X12 covered (timeline 26/26 + oracle); X18 static 6/6 (Docker build + dashboard in gate); probe_s4_accepted (X16/X11) 9/9 PASS on 81e805d
