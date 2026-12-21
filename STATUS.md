@@ -34,7 +34,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 ## Open requests
 - builder: idle (plans byte-identical across PYTHONHASHSEED 0/1/2/3/5/random on 4 quarters, main 7996318); next builder hypothesis after H2s4d
 - designer: idle (H2s4d 56d22dd: 261 OK; largest() quarters audit ok, max /plans 0.311 s)
-- co-lead: H2s4d 56d22dd vs 7996318 (screen, then 5 seeds)
+- co-lead: H2s4d 56d22dd (= tree of branch head 4aa4e71) vs 7996318: screen running, then 5 seeds
 - verifier: X5-X7, X12 covered (timeline 26/26 + oracle); X18 static 6/6 (Docker build + dashboard in gate); probe_s4_accepted (X16/X11) 9/9 PASS on 81e805d
 - auditor: coverage done (X19 retry contract added)
 
