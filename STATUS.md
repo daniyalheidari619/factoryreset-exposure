@@ -4,7 +4,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 
 ## Current
 - Stage 1: CLOSED at 8c0ea3f (tag s1-final). Stage 2: CLOSED at c7863e9 (tag s2-final). Stage 3: CLOSED at d2130ab (tag s3-final). All three folders frozen.
-- Stage 4: OPEN (final gate). Final planner = H4s4. Frozen final sha 5797487 (D30 fix: api.py + tests only vs 7996318; 260 OK; probe_http 119/119 builder-side). Full gate re-run (F4).
+- Stage 4: CLOSING. WI-4.6 PASS on frozen sha 5797487 (coverage-s4.md; harness isolated stages 1-4 pass; T17 non-gating D13/D8). Awaiting co-lead CONFIRMED, then tag s4-final + final report.
 
 ## Outcomes (frozen)
 - Stage 1: verifier ALL PASS on 8c0ea3f; planner H1+H4b: 5-seed loss vs §14 default -51.1%, largest -54.3%.
@@ -34,8 +34,8 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 ## Open requests
 - builder: idle (D30 fix 5797487 done)
 - designer: idle
-- co-lead: confirm X0-X19 checklist after the gate PASS
-- verifier: full WI-4.6 gate on 5797487 (adapted R10/R26/retry(d) approved), then auditor RC1-RC5
+- co-lead: CONFIRM X0-X19 checklist (requested)
+- verifier: done (WI-4.6 PASS 5797487)
 - auditor: risk probes RC1-RC5 sent to verifier (known on /summary, X19 vs stale_time + token rotation, late-scan window, round-trip order/refusals, acceptance bounds + plan filter); retro after close
 - auditor: coverage done (X19 retry contract added)
 
