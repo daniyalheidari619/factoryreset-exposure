@@ -19,6 +19,11 @@ from . import deps, domain, versions
 from .history import CRITICALITY, FIX_BY, LAST_SCAN, PACKAGES, VIA, WINDOWS, History
 
 
+def _text_of(done):
+    """A completed request as the JSON bytes of an export."""
+    return json.dumps(done, separators=(",", ":")).encode("ascii")
+
+
 @lru_cache(maxsize=None)
 def vkey(ecosystem, text):
     """The comparable key of a version text of `ecosystem`."""
@@ -48,7 +53,7 @@ class Store:  # pylint: disable=too-many-instance-attributes,too-many-public-met
         self.plans = {}                 # day -> plan
         self.change_log = []
         self.keys = {}                  # (caller, Idempotency-Key) -> completed request
-        self._key_text = {}             # the same, as the JSON text an export holds
+        self._key_text = {}             # the same, as the JSON bytes an export holds
         self._summary = (None, None)    # (changes, answer)
         self.history_floor = 0          # the earliest day `as_of` may read (imports raise it)
         self.history = History()
@@ -142,7 +147,7 @@ class Store:  # pylint: disable=too-many-instance-attributes,too-many-public-met
         done = entry.get("done")
         if done:
             self.keys[(done["caller"], done["key"])] = done
-            self._key_text[(done["caller"], done["key"])] = json.dumps(done, separators=(",", ":"))
+            self._key_text[(done["caller"], done["key"])] = _text_of(done)
         self.changes += 1
 
     def _apply_none(self, entry):
@@ -282,11 +287,11 @@ class Store:  # pylint: disable=too-many-instance-attributes,too-many-public-met
                 "exploited_day": advisory["exploited_day"]}
 
     def key_texts(self):
-        """The completed requests as JSON texts, in the order of `to_doc`'s "keys"."""
+        """The completed requests as JSON (ASCII bytes), in the order of `to_doc`'s "keys"."""
         for name, done in self.keys.items():
             text = self._key_text.get(name)
             if text is None:
-                text = self._key_text[name] = json.dumps(done, separators=(",", ":"))
+                text = self._key_text[name] = _text_of(done)
             yield text
 
     def requires_of(self, name, key):

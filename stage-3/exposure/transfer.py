@@ -26,22 +26,28 @@ def _canonical(state, sort_keys):
     return json.dumps(state, sort_keys=sort_keys, separators=(",", ":"))
 
 
-def _mac(canonical):
-    return hmac.new(KEY, canonical, hashlib.sha256).hexdigest()
+def _mac(*pieces):
+    """The HMAC of the byte pieces, as if they were one."""
+    mac = hmac.new(KEY, digestmod=hashlib.sha256)
+    for piece in pieces:
+        mac.update(piece)
+    return mac.hexdigest()
 
 
 def dump(store):
     """The export document of `store`, as bytes.
 
-    The completed requests, most of an export, are kept as JSON text when they are made; the
-    rest of the state is serialized here. The bytes are those of `json.dumps` of `to_doc()`.
+    The completed requests, most of an export, are kept as JSON when they are made; the rest
+    of the state is serialized here. The bytes are those of `json.dumps` of `to_doc()`, and
+    no piece is copied more often than it has to be: an export is large and every copy of it
+    is memory to fetch.
     """
     doc = store.to_doc()
     del doc["keys"]                         # the last field of the document
-    head = json.dumps(doc, separators=(",", ":"))
-    canonical = (head[:-1] + ',"keys":[' + ",".join(store.key_texts()) + "]}").encode("ascii")
-    return b"".join((('{"format":"%s","mac":"%s","state":' % (FORMAT, _mac(canonical))
-                      ).encode("ascii"), canonical, b"}"))
+    state = (json.dumps(doc, separators=(",", ":"))[:-1].encode("ascii"),
+             b',"keys":[', b",".join(store.key_texts()), b"]}")
+    prefix = ('{"format":"%s","mac":"%s","state":' % (FORMAT, _mac(*state))).encode("ascii")
+    return b"".join((prefix, *state, b"}"))
 
 
 # The field order of the stage-1 service's answers: an export holds them key-sorted, and a
