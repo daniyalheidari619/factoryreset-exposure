@@ -43,17 +43,16 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 - D27 Load eligibility (G1) matters only for a timing FAIL: losses are deterministic and load only slows plans, so a pass on time under load > 8 stands; no rerun.
 - D26 Plan time is planner-bound (H1s4 up to 0.73 s at largest standard, in-process, load 5-6): apply builder's identity-preserving closing-set state memo after the H1s4 verdict (not a hypothesis: 0 plan diffs); deterministic cap/prune is H3s4 (changes plans, measured).
 - D25/D25a Planner budget unit test is an internal margin (spec limit 1 s is checked per request in the gate): best of 3 < 0.5 s at the same volume (0.3 s flaked at 0.301/0.411 s under load).
-- D21-D24 stage 4 (run/s4-plan.md): withdrawn precedence; not_exposed at highest day; late scan keeps highest day; known cutoff by global acceptance seq then (day, seq) replay (co-lead objection).
+- D21-D24 stage 4 (run/s4-plan.md): withdrawn precedence; not_exposed at highest day; late scan keeps highest day; known cutoff by acceptance seq (co-lead objection).
 - Retro G1-G5 (run/s3-retro.md) applied from stage 4: all five adopted (G2 not applied retroactively to stage 3: its gate already passed on a frozen sha).
 - D20a Load comes from another project's video render (not ours, not stopped), so < 4 may never occur: timing runs start at 1-min load <= 8 (= cores), recorded per run; a >1 s request during recorded load > 8 is re-run once at <= 8 (final); >1 s at <= 8 is FAIL.
 - D15-D20 (stage 3, closed; full text in git history of this file): baseline extended timeout for loss only (D17); room-built tools only (D18); stop rule counted time-only DROP (D19, revised by G2); 1.03 s judged contention on quiet re-run (D20). D16 path-id 404 before as_of validation.
-- D0 Built from scratch in this room. D1 Python 3.12 stdlib + one state lock. D2 fsynced journal before reply.
-- D4/R38 HMAC-signed export, fixed key + format version. D5 Idempotency-Key checked at body step.
+- D0 Built in this room. D1 Py 3.12 stdlib + one lock. D2 fsynced journal. D4/R38 HMAC export. D5 Idempotency-Key at body step.
 - D8 Plans judged by tests/plan_rules.check_plan (rule 3/4), never by equality with a starting policy.
 - D12 Stage-1 import replays byte-identical to what s1-final sent. D13 A stage's starting policy is a baseline, not a requirement.
 - Hypothesis loop: screen 2 seeds, full 5 seeds, KEEP needs ≥2% mean gain per profile, 0 check_plan failures, plan <1 s;
   stop after 2 misses in a row; author never judges its own hypothesis (co-lead measures); isolated branches from best-kept sha.
-- Verification independence: the final gate is run by the verifier only, never by the author of the code under test.
+- Verification independence: the final gate is run by the verifier only.
 - Retro A1-A7, B1-B6 (s2-plan.md) still apply; co-lead stage-2 retro C1-C3 (s3-plan.md) applied: no close with PARTIAL/PLANNED rows; previous-stage Docker import from the start; reproduce before calling a product defect. Auditor retro F2-F7 applied; F1 applied as non-blocking (mandate: never hold dispatch for the auditor).
 
 ## Machine rule
