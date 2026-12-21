@@ -17,7 +17,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 |---|---|---|---|---|
 | WI-2.0 copy s1-final -> stage-2/ | builder | stage-2/ | - | DONE 1ddc2b4 (byte-identical to s1-final stage-1) |
 | WI-2.1 versions.py + domain ranges | designer | exposure/{versions,domain}.py, tests/test_versions.py | T5,T6,T8-T11 | owned files PASS c6c40d2 (83 checks, 1600-input oracle fuzz); integration via WI-2.2 |
-| WI-2.2 service changes | builder | api/store/validation/journal/transfer | T0-T4,T6,T7,T13-T15 | 95b51f2 (106 unit OK in lead scratch run); verifier checking (no plan probes until WI-2.4) |
+| WI-2.2 service changes | builder | api/store/validation/journal/transfer | T0-T4,T6,T7,T13-T15 | PASS 95b51f2 (106 unit; probes versions 161/162, lifecycle 34/37 - the 4 misses are plan checks waiting on WI-2.4) |
 | WI-2.3 dashboard | designer | exposure/dashboard.py (+1 route line) | T16 | b838791 (page+tests) + 7376281 (route seam); verifier queued |
 | WI-2.4 T17 baseline planner + check_plan slots | builder | planner.py, tests/plan_rules.py | T12,T17 | handed over (#7), right after WI-2.2 tests are green |
 | WI-2.5 measure world_2 | designer | outside repo run/measure | T18 | handed over (brief run/s2-WI-2.5.md) |
@@ -26,7 +26,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 - builder: WI-2.4 sha (tag s2-baseline)
 - designer: WI-2.5 measure2.py
 - builder: review designer's route seam 7376281
-- verifier: WI-2.1+2.2 integration at 95b51f2 (unit, probe_s2_versions/lifecycle minus plans, stage-1 import, R1-R39 non-plan probes)
+- verifier: dashboard check at 7376281; then full stage-2 gate on the WI-2.4 sha (plans, stage-1 import, R1-R39, kill -9, xfer, refusal replay, load, network none, harness)
 - auditor: coverage check of s2-plan.md
 - verifier: run/verify/coverage-s2.md created (all PLANNED); stage-2 probes per WI as they land (stage-1 closeout R5 tiers / R15 nested / R7 --network none: PASS read-only on s1-final, probe_closeout.py; no stage-1 gaps)
 
