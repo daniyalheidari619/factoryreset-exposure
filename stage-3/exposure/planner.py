@@ -1,13 +1,42 @@
-"""Stage 3's rule-aware, exposure-ordered starting policy."""
+"""Stage 3 planner, hypothesis H1s3: the stage-2 slot greedy, made requirement-aware.
 
-from bisect import bisect_right
+Stage 2's kept planner (H2s2 with H4s2's boost) is a greedy over slots. A slot is the unit of
+cost. For a wren, heron or crane package every release V is one slot candidate: it upgrades
+every deployment that runs the package, is in a window, is not frozen and has an open exposure
+that V closes, and it is worth the weight of all those closures. A plain upgrade takes a slot
+of its own, so each (deployment, plain package) is one candidate. The plan repeatedly takes
+the most valuable candidate until the slots are used or nothing closes anything.
+
+* H4b version choice: among releases that close the same weight a package prefers one inside
+  no known advisory range of the package, then the one leaving fewer exposures open, then the
+  newest.
+* H4s2 boost: an exposure that is not overdue today but will be before its deployment's next
+  window day counts DEADLINE_BOOST times.
+
+Requirements (rule 3) change two things, and only for a package that takes part in some
+requirement (a release lists one, or another release requires it). Every other package is
+"free" and runs exactly as in stage 2.
+
+* A release is a candidate for a deployment only where it keeps the deployment's requirements
+  true together with what the plan already upgrades there. When the plan upgrades a
+  deployment further, the deployment's candidates are worked out again.
+* An exposure no single allowed upgrade closes may still be closed by a minimum set of
+  upgrades of one deployment (`deps.closing_sets`). Such a set is a candidate worth the
+  weight it closes and costing its new slots; a candidate is taken when its value per new
+  slot beats the best single candidate's.
+
+The plan ends when the slots are used or no allowed single upgrade and no closing set that
+fits closes anything, which is what rule 4 asks.
+"""
+
+from bisect import bisect_left, bisect_right
 from collections.abc import Mapping
-from heapq import heappop, heappush
 
 from . import deps
 from .domain import inside, weight
 
 PLAIN = "plain"
+DEADLINE_BOOST = 2    # a closure that beats the deadline counts this many times
 
 
 def _field(value, name):
@@ -17,218 +46,607 @@ def _field(value, name):
     return getattr(value, name)
 
 
-def plan_upgrades(day, slots, view):
-    """Return upgrades selected by the Stage 3 starting policy.
+def _next_window(day, windows):
+    """Days from `day` to the deployment's next window day after it (1 to 7); freezes ignored."""
+    return next((ahead for ahead in range(1, 8) if (day + ahead) % 7 in windows), 7)
 
-    Walk open exposures by descending weight, then deployment and advisory ID.
-    Add the oldest rule-3-allowed single upgrade that closes each exposure and
-    repeat after any progress. When a full walk adds nothing, try the first
-    exposure with a valid minimum closing set. Slot accounting is plan-wide:
-    plain upgrades each cost one, while a shared package/version slot is reused.
+
+def _merge_ranges(ranges):
+    """Merge overlapping or touching half-open key ranges into sorted disjoint ones."""
+    ordered = sorted(ranges, key=lambda pair: (pair[0] is not None, pair[0] or ()))
+    merged = []
+    for lower, upper in ordered:
+        if merged and (merged[-1][1] is None or lower is None or lower <= merged[-1][1]):
+            if merged[-1][1] is None or upper is None:
+                merged[-1][1] = None
+            elif upper > merged[-1][1]:
+                merged[-1][1] = upper
+        else:
+            merged.append([lower, upper])
+    return tuple((lower, upper) for lower, upper in merged)
+
+
+def _spans(keys, merged):
+    """The index spans (start, stop) of `keys` that lie inside the merged ranges."""
+    spans = []
+    for lower, upper in merged:
+        start = 0 if lower is None else bisect_left(keys, lower)
+        stop = len(keys) if upper is None else bisect_left(keys, upper)
+        if start < stop:
+            spans.append((start, stop))
+    return spans
+
+
+def _merged_spans(spans):
+    """Sort index spans and join the overlapping or touching ones."""
+    merged = []
+    for start, stop in sorted(spans):
+        if merged and start <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], stop)
+        else:
+            merged.append([start, stop])
+    return merged
+
+
+def _segments(first, count, items):
+    """What upgrading to each release index >= first closes, as constant stretches.
+
+    `items` holds (weight, spans, advisory id) per open exposure of one deployment and
+    package. Returns [(start, stop, closed weight, closed count)] covering the releases from
+    `first`.
+    """
+    total_weight = sum(item[0] for item in items)
+    changes = {first: [0, 0]}
+    for exposure_weight, spans, _ in items:
+        for start, stop in spans:
+            if stop > first:
+                begin = start if start > first else first
+                for index, sign in ((begin, 1), (stop, -1)):
+                    delta = changes.get(index)
+                    if delta is None:
+                        delta = changes[index] = [0, 0]
+                    delta[0] += sign * exposure_weight
+                    delta[1] += sign
+    positions = sorted(changes)
+    open_weight = open_count = 0
+    found = []
+    for place, index in enumerate(positions):
+        if index >= count:
+            break
+        open_weight += changes[index][0]
+        open_count += changes[index][1]
+        stop = min(positions[place + 1] if place + 1 < len(positions) else count, count)
+        found.append((index, stop, total_weight - open_weight, len(items) - open_count))
+    return found
+
+
+def _closed_weight(items, index):
+    """The weight of the exposures that release `index` closes."""
+    return sum(
+        exposure_weight for exposure_weight, spans, _ in items
+        if not any(start <= index < stop for start, stop in spans))
+
+
+def _new_slots(upgrades, used_slots):
+    """The slots a deployment's upgrades add to a plan that already takes `used_slots`."""
+    shared = {(name[0], name[1], version) for name, version in upgrades.items()
+              if name[0] != PLAIN}
+    shared.difference_update(used_slots)
+    return sum(name[0] == PLAIN for name in upgrades) + len(shared)
+
+
+class _Package:
+    """One wren, heron or crane package: the slot candidates over its releases."""
+
+    def __init__(self, name, releases, known):
+        self.name = name
+        self.releases = releases
+        self.count = len(releases)
+        self.hot = [False] * self.count          # inside a known advisory range
+        for start, stop in known:
+            for index in range(start, stop):
+                self.hot[index] = True
+        self.value = [0] * (self.count + 1)      # difference arrays of the group's value
+        self.closed = [0] * (self.count + 1)     # ... and of the exposures it closes
+        self.members = {}                        # deployment id -> (starts, segments, open)
+        self.open = 0
+
+    def add(self, deployment_id, segments, open_count):
+        """Count a deployment's closures in the group."""
+        self.members[deployment_id] = ([s[0] for s in segments], segments, open_count)
+        self.open += open_count
+        self._shift(segments, 1)
+
+    def remove(self, deployment_id):
+        """Take a deployment out of the group once it is upgraded."""
+        _, segments, open_count = self.members.pop(deployment_id)
+        self.open -= open_count
+        self._shift(segments, -1)
+
+    def _shift(self, segments, sign):
+        for start, stop, closed_weight, closed_count in segments:
+            self.value[start] += sign * closed_weight
+            self.value[stop] -= sign * closed_weight
+            self.closed[start] += sign * closed_count
+            self.closed[stop] -= sign * closed_count
+
+    def best(self):
+        """The most valuable release: ((-value, left open, id), release index), or None."""
+        best, value, closed = None, 0, 0
+        for index in range(self.count):
+            value += self.value[index]
+            closed += self.closed[index]
+            if closed > 0:
+                key = (value, not self.hot[index], closed, index)
+                if best is None or key > best:
+                    best = key
+        if best is None:
+            return None
+        return (-best[0], self.open - best[2], (*self.name, "")), best[3]
+
+    def closes(self, deployment_id, index):
+        """Whether upgrading the deployment to release `index` closes any exposure."""
+        starts, segments, _ = self.members[deployment_id]
+        at = bisect_right(starts, index) - 1
+        return at >= 0 and segments[at][1] > index and segments[at][3] > 0
+
+
+def _plain_best(segments, known, open_count):
+    """The release a plain pair upgrades to: (closed weight, fewer left open, index).
+
+    The most closed weight; then a release inside no known range, then fewer exposures left
+    open, then the newest. None when no release closes anything.
+    """
+    best = None
+    for start, stop, closed_weight, closed_count in segments:
+        if closed_count == 0:
+            continue
+        for low, high, hot in _cut(start, stop, known):
+            key = (closed_weight, not hot, closed_count, high - 1)
+            if best is None or key > best:
+                best = key
+    if best is None:
+        return None
+    return best[0], open_count - best[2], best[3]
+
+
+def _cut(start, stop, known):
+    """Split [start, stop) at the edges of the known ranges: (low, high, inside) pieces."""
+    pieces, at = [], start
+    for low, high in known:
+        if high <= at:
+            continue
+        if low >= stop:
+            break
+        if low > at:
+            pieces.append((at, low, False))
+        pieces.append((max(low, at), min(high, stop), True))
+        at = min(high, stop)
+    if at < stop:
+        pieces.append((at, stop, False))
+    return pieces
+
+
+def _closable(first, count, spans):
+    """Whether some release from index `first` lies outside the (sorted) spans."""
+    at = first
+    for start, stop in spans:
+        if stop <= at:
+            continue
+        if start > at:
+            return True
+        at = stop
+        if at >= count:
+            return False
+    return at < count
+
+
+def _upgrade(deployment_id, name, text):
+    return {"deployment_id": deployment_id, "ecosystem": name[0], "package": name[1],
+            "version": text}
+
+
+class _Plan:
+    """One planning run: the candidates, the plan so far and the rules it must keep."""
+
+    def __init__(self, day, slots, view):
+        self.slots = slots
+        self.deployments = _field(view, "deployments")
+        self.releases = _field(view, "releases")
+        self.advisories = _field(view, "advisories")
+        self.exposures = _field(view, "exposures")
+        requires_of = (view.get("requires_of") if isinstance(view, Mapping)
+                       else getattr(view, "requires_of", None))
+        self.has_requires = requires_of is not None
+        self.requires_of = requires_of or (lambda _package, _version: ())
+
+        self.keys_of = {}
+        self.spans_cache = {}
+        self.pairs = {}              # name -> {deployment id -> (items, first release index)}
+        self.known = {}              # name -> index spans inside any advisory range of it
+        self.total = {}              # deployment id -> weight of all its exposures
+        self.constrained = set()     # packages taking part in a requirement
+        self.reqs_cache = {}
+
+        self.planned = {}            # deployment id -> {name: version key}
+        self.chosen = []
+        self.used_slots = set()      # (ecosystem, package, version key) of shared slots
+        self.plain_used = 0
+        self.denied = set()          # (deployment, name, release index) rule 3 refused
+        self.stamp = {}              # deployment id -> number of upgrades planned there
+        self.dirty = set()
+        self.set_cache = {}
+
+        self.shared = {}             # name -> _Package
+        self.free_plain = []         # sorted candidates of plain pairs outside requirements
+        self.free_plain_at = 0
+        self.live_plain = {}         # (deployment id, name) -> best release of a constrained pair
+        self.constrained_pairs = {}  # deployment id -> [name] of its constrained pairs
+
+        self._gather(day)
+        self._build()
+
+    # ---- candidates -------------------------------------------------------------------
+
+    def _keys(self, name):
+        keys = self.keys_of.get(name)
+        if keys is None:
+            keys = self.keys_of[name] = [release[0] for release in self.releases[name]]
+        return keys
+
+    def _reqs(self, name):
+        """The requirements of every release of `name`, by release index."""
+        reqs = self.reqs_cache.get(name)
+        if reqs is None:
+            reqs = self.reqs_cache[name] = [
+                self.requires_of(name, release[0]) or () for release in self.releases[name]]
+        return reqs
+
+    def _find_constrained(self):
+        """The packages that list a requirement or are required, in any release or running."""
+        if not self.has_requires:
+            return
+        for name, releases in self.releases.items():
+            for release in releases:
+                self._note(name, self.requires_of(name, release[0]))
+        for deployment in self.deployments.values():
+            for name, running in deployment["packages"].items():
+                self._note(name, self.requires_of(name, running))
+
+    def _note(self, name, requirements):
+        if requirements:
+            self.constrained.add(name)
+            self.constrained.update((name[0], required) for required, _ in requirements)
+
+
+    def _gather(self, day):
+        """The open exposures the plan may close, per package and deployment."""
+        weekday = day % 7
+        next_window = {}
+        self._find_constrained()
+        for exposure in self.exposures:
+            dep_id = exposure["deployment_id"]
+            deployment = self.deployments.get(dep_id)
+            advisory = self.advisories.get(exposure["advisory_id"])
+            if deployment is None or advisory is None or deployment["frozen"] \
+                    or weekday not in deployment["windows"]:
+                continue
+            name = (advisory["ecosystem"], advisory["package"])
+            running = deployment["packages"].get(name)
+            if running is None or not self.releases.get(name) \
+                    or not inside(running, advisory["ranges"]):
+                continue
+            keys = self._keys(name)
+            spans = _advisory_spans(self.spans_cache, exposure["advisory_id"], advisory, keys)
+            ahead = next_window.get(dep_id)
+            if ahead is None:
+                ahead = next_window[dep_id] = _next_window(day, deployment["windows"])
+            value = weight(deployment["criticality"], advisory["severity"],
+                           advisory["exploited_day"], exposure["fix_by"], day)
+            if day <= exposure["fix_by"] < day + ahead:
+                value *= DEADLINE_BOOST   # not overdue yet, but it will be before the next window
+            members = self.pairs.setdefault(name, {})
+            if dep_id not in members:
+                members[dep_id] = ([], bisect_right(keys, running))
+            members[dep_id][0].append((value, spans, exposure["advisory_id"]))
+            self.total[dep_id] = self.total.get(dep_id, 0) + value
+
+    def _build(self):
+        for name, members in self.pairs.items():
+            keys = self._keys(name)
+            known = self.known[name] = _merged_spans(
+                span for advisory_id, advisory in self.advisories.items()
+                if (advisory["ecosystem"], advisory["package"]) == name
+                for span in _advisory_spans(self.spans_cache, advisory_id, advisory, keys))
+            if name[0] != PLAIN:
+                self.shared[name] = _Package(name, self.releases[name], known)
+            for dep_id, (items, first) in members.items():
+                if name in self.constrained:
+                    self.constrained_pairs.setdefault(dep_id, []).append(name)
+                    self._contribute(dep_id, name)
+                    continue
+                segments = _segments(first, len(keys), items)
+                if name[0] == PLAIN:
+                    best = _plain_best(segments, known, len(items))
+                    if best is not None:
+                        self.free_plain.append(((-best[0], best[1], (PLAIN, dep_id, name[1])),
+                                                dep_id, name, best[2]))
+                else:
+                    self.shared[name].add(dep_id, segments, len(items))
+        self.free_plain.sort(key=lambda candidate: candidate[0])
+
+    # ---- requirement-aware candidates -------------------------------------------------
+
+    def _contribute(self, dep_id, name):
+        """Count the releases a deployment may take for a constrained package, as the plan is."""
+        items, first = self.pairs[name][dep_id]
+        segments = self._allowed_segments(dep_id, name, items, first)
+        if not segments:
+            return
+        if name[0] == PLAIN:
+            best = _plain_best(segments, self.known[name], len(items))
+            if best is not None:
+                self.live_plain[(dep_id, name)] = best
+        else:
+            self.shared[name].add(dep_id, segments, len(items))
+
+    def _retract(self, dep_id, name):
+        """Forget a deployment's candidates for a package."""
+        self.live_plain.pop((dep_id, name), None)
+        package = self.shared.get(name)
+        if package is not None and dep_id in package.members:
+            package.remove(dep_id)
+
+    def _allowed_segments(self, dep_id, name, items, first):
+        """The closing stretches of releases, cut to those that keep the requirements true."""
+        keys = self._keys(name)
+        count = len(keys)
+        segments = [s for s in _segments(first, count, items) if s[3] > 0]
+        final = dict(self.deployments[dep_id]["packages"])
+        final.update(self.planned.get(dep_id, {}))
+        low, high = self._incoming(name, final)
+        lowest = 0 if low is None else bisect_left(keys, low)
+        highest = count if high is None else bisect_left(keys, high)
+        reqs = self._reqs(name)
+        found = []
+        for start, stop, closed_weight, closed_count in segments:
+            stop = min(stop, highest)
+            run = None
+            for index in range(max(start, lowest), stop):
+                if (dep_id, name, index) not in self.denied \
+                        and self._hold(reqs[index], name[0], final):
+                    if run is None:
+                        run = index
+                elif run is not None:
+                    found.append((run, index, closed_weight, closed_count))
+                    run = None
+            if run is not None:
+                found.append((run, stop, closed_weight, closed_count))
+        return found
+
+    def _incoming(self, name, final):
+        """The version interval of `name` that what the deployment runs (or will) requires."""
+        low = high = None
+        for source, version in final.items():
+            if source == name or source[0] != name[0]:
+                continue
+            for required, (introduced, fixed) in self.requires_of(source, version) or ():
+                if required != name[1]:
+                    continue
+                if introduced is not None and (low is None or introduced > low):
+                    low = introduced
+                if fixed is not None and (high is None or fixed < high):
+                    high = fixed
+        return low, high
+
+    def _hold(self, requirements, ecosystem, final):
+        """Whether a release's requirements are met by the versions in `final`."""
+        for required, (introduced, fixed) in requirements:
+            target = (ecosystem, required)
+            version = final.get(target)
+            if version is None or (introduced is not None and version < introduced) \
+                    or (fixed is not None and version >= fixed) or not self.releases.get(target):
+                return False
+        return True
+
+    def _valid(self, dep_id, name, index):
+        """Rule 3 for the upgrade on top of the deployment's planned ones (the authority)."""
+        if (dep_id, name, index) in self.denied:
+            return False
+        upgrades = dict(self.planned.get(dep_id, {}))
+        upgrades[name] = self.releases[name][index][0]
+        return deps.allowed(self.deployments[dep_id]["packages"], upgrades,
+                            self.requires_of, self.releases)
+
+    # ---- taking candidates ------------------------------------------------------------
+
+    def _used(self):
+        return len(self.used_slots) + self.plain_used
+
+    def _upgrade_to(self, dep_id, name, index):
+        release = self.releases[name][index]
+        self.planned.setdefault(dep_id, {})[name] = release[0]
+        self.chosen.append(_upgrade(dep_id, name, release[1]))
+        if name[0] == PLAIN:
+            self.plain_used += 1
+        else:
+            self.used_slots.add((name[0], name[1], release[0]))
+        self._retract(dep_id, name)
+        self.stamp[dep_id] = self.stamp.get(dep_id, 0) + 1
+        self.dirty.add(dep_id)
+
+    def _take_pair(self, dep_id, name, index):
+        """Upgrade one deployment's package, unless rule 3 refuses it. True when upgraded."""
+        if name in self.constrained and not self._valid(dep_id, name, index):
+            self.denied.add((dep_id, name, index))
+            self.dirty.add(dep_id)
+            return False
+        self._upgrade_to(dep_id, name, index)
+        return True
+
+    def _refresh(self):
+        """Work the candidates of upgraded deployments out again."""
+        for dep_id in sorted(self.dirty):
+            planned = self.planned.get(dep_id, {})
+            for name in self.constrained_pairs.get(dep_id, ()):
+                self._retract(dep_id, name)
+                if name not in planned:
+                    self._contribute(dep_id, name)
+        self.dirty.clear()
+
+    def _join_used_slots(self):
+        """Upgrade, at no cost, every deployment a slot already taken closes something for."""
+        joined = True
+        while joined:
+            joined = False
+            for ecosystem, package_name, version in sorted(self.used_slots):
+                name = (ecosystem, package_name)
+                package = self.shared.get(name)
+                if package is None or name not in self.constrained:
+                    continue
+                index = bisect_left(self._keys(name), version)
+                for dep_id in sorted(d for d in package.members if package.closes(d, index)):
+                    joined = self._take_pair(dep_id, name, index) or joined
+                self._refresh()
+
+    def _best_single(self):
+        """The most valuable single candidate: (key, kind, what), or None."""
+        best = None
+        for name, package in self.shared.items():
+            found = package.best()
+            if found is not None and (best is None or found[0] < best[0]):
+                best = (found[0], "group", (name, found[1]))
+        while self.free_plain_at < len(self.free_plain):
+            _, dep_id, name, _ = self.free_plain[self.free_plain_at]
+            if name not in self.planned.get(dep_id, {}):
+                break
+            self.free_plain_at += 1
+        if self.free_plain_at < len(self.free_plain):
+            head = self.free_plain[self.free_plain_at]
+            if best is None or head[0] < best[0]:
+                best = (head[0], "free plain", head)
+        for (dep_id, name), (closed_weight, left_open, index) in self.live_plain.items():
+            key = (-closed_weight, left_open, (PLAIN, dep_id, name[1]))
+            if best is None or key < best[0]:
+                best = (key, "plain", (dep_id, name, index))
+        return best
+
+    def _take_single(self, single):
+        _, kind, what = single
+        if kind == "free plain":
+            self.free_plain_at += 1
+            _, dep_id, name, index = what
+            self._upgrade_to(dep_id, name, index)
+        elif kind == "plain":
+            self._take_pair(*what)
+        else:
+            name, index = what
+            package = self.shared[name]
+            for dep_id in sorted(d for d in package.members if package.closes(d, index)):
+                self._take_pair(dep_id, name, index)
+        self._refresh()
+
+    # ---- closing sets -----------------------------------------------------------------
+
+    def _has_single(self, dep_id, name):
+        if name[0] == PLAIN:
+            return (dep_id, name) in self.live_plain
+        return dep_id in self.shared[name].members
+
+    def _needing_sets(self):
+        """The exposures no allowed single upgrade closes, heaviest deployments first."""
+        found = []
+        for dep_id, names in self.constrained_pairs.items():
+            planned = self.planned.get(dep_id, {})
+            for name in names:
+                if name in planned or self._has_single(dep_id, name):
+                    continue
+                items, first = self.pairs[name][dep_id]
+                count = len(self._keys(name))
+                for _, spans, advisory_id in items:
+                    if _closable(first, count, spans):
+                        found.append((-self.total[dep_id], dep_id, advisory_id, name))
+        found.sort()
+        return found
+
+    def _sets(self, dep_id, advisory_id, name, left):
+        """The minimum closing sets of one deployment that fit in `left` new slots."""
+        stamp = self.stamp.get(dep_id, 0)
+        cached = self.set_cache.get((dep_id, advisory_id))
+        if cached is None or cached[0] != stamp:
+            solutions = deps.closing_sets(
+                self.deployments[dep_id]["packages"], name,
+                self.advisories[advisory_id]["ranges"], self.releases, self.requires_of,
+                planned_upgrades=self.planned.get(dep_id, {}))
+            cached = self.set_cache[(dep_id, advisory_id)] = (stamp, solutions)
+        fitting = [s for s in cached[1] if _new_slots(s, self.used_slots) <= left]
+        if fitting or not cached[1]:
+            return fitting
+        return deps.closing_sets(
+            self.deployments[dep_id]["packages"], name,
+            self.advisories[advisory_id]["ranges"], self.releases, self.requires_of,
+            planned_upgrades=self.planned.get(dep_id, {}), remaining_slots=left,
+            used_slots=self.used_slots)
+
+    def _set_value(self, dep_id, solution):
+        """The weight a deployment's set of upgrades closes."""
+        total = 0
+        for name, version in solution.items():
+            held = self.pairs.get(name, {}).get(dep_id)
+            if held is not None:
+                total += _closed_weight(held[0], bisect_left(self._keys(name), version))
+        return total
+
+    def _best_set(self, rate):
+        """The closing set worth more per new slot than `rate`: (deployment id, set), or None."""
+        left = self.slots - self._used()
+        best, best_rate = None, rate
+        for neg_total, dep_id, advisory_id, name in self._needing_sets():
+            if -neg_total <= best_rate:
+                break      # a set cannot be worth more than all the deployment's exposures
+            for solution in self._sets(dep_id, advisory_id, name, left):
+                new = _new_slots(solution, self.used_slots)
+                worth = float("inf") if new == 0 else self._set_value(dep_id, solution) / new
+                if worth > best_rate:
+                    best, best_rate = (dep_id, solution), worth
+        return best
+
+    # ---- the plan ---------------------------------------------------------------------
+
+    def run(self):
+        """Take candidates until the slots are used or nothing that fits closes anything."""
+        while True:
+            self._join_used_slots()
+            if self._used() >= self.slots:
+                break
+            single = self._best_single()
+            rate = -single[0][0] if single is not None else -1
+            picked = self._best_set(rate) if self.constrained_pairs else None
+            if picked is not None:
+                dep_id, solution = picked
+                for name, version in sorted(solution.items()):
+                    self._upgrade_to(dep_id, name, bisect_left(self._keys(name), version))
+                self._refresh()
+            elif single is not None:
+                self._take_single(single)
+            else:
+                break
+        return self.chosen
+
+
+def _advisory_spans(cache, advisory_id, advisory, keys):
+    """The index spans of an advisory's ranges over `keys`, remembered in `cache`."""
+    spans = cache.get(advisory_id)
+    if spans is None:
+        spans = cache[advisory_id] = _spans(keys, _merge_ranges(advisory["ranges"]))
+    return spans
+
+
+def plan_upgrades(day, slots, view):
+    """Return the upgrades of the requirement-aware slot greedy, in the order they are taken.
+
+    ``view`` may be a mapping or an object whose attributes match the contract.
     """
     if slots <= 0:
         return []
-
-    deployments = _field(view, "deployments")
-    releases_by_package = {
-        name: sorted(releases, key=lambda release: release[0])
-        for name, releases in _field(view, "releases").items()
-    }
-    release_keys = {
-        name: [release[0] for release in releases]
-        for name, releases in releases_by_package.items()
-    }
-    advisories = _field(view, "advisories")
-    requires_of = (
-        view.get("requires_of", lambda _package, _version: ())
-        if isinstance(view, Mapping)
-        else getattr(view, "requires_of", lambda _package, _version: ())
-    )
-    weekday = day % 7
-
-    exposure_groups = {}
-    open_cache = {}
-    closable_cache = {}
-    score_cache = {}
-    for exposure in _field(view, "exposures"):
-        deployment = deployments.get(exposure["deployment_id"])
-        advisory = advisories.get(exposure["advisory_id"])
-        if (
-            deployment is None or advisory is None
-            or deployment["frozen"] or weekday not in deployment["windows"]
-        ):
-            continue
-        name = (advisory["ecosystem"], advisory["package"])
-        running = deployment["packages"].get(name)
-        if running is None:
-            continue
-        cache_key = (name, running, exposure["advisory_id"])
-        open_now = open_cache.get(cache_key)
-        if open_now is None:
-            open_now = open_cache[cache_key] = inside(running, advisory["ranges"])
-        if not open_now:
-            continue
-        closable = closable_cache.get(cache_key)
-        if closable is None:
-            keys = release_keys.get(name, ())
-            at = bisect_right(keys, running)
-            closable = closable_cache[cache_key] = any(
-                not inside(version, advisory["ranges"])
-                for version in keys[at:]
-            )
-        if not closable:
-            continue
-        weight_key = (
-            deployment["criticality"], advisory["severity"],
-            advisory["exploited_day"], exposure["fix_by"],
-        )
-        score = score_cache.get(weight_key)
-        if score is None:
-            score = score_cache[weight_key] = weight(
-                *weight_key, day
-            )
-        group = (exposure["deployment_id"], name)
-        exposure_groups.setdefault(group, []).append((
-            -score, exposure["advisory_id"], exposure
-        ))
-    for group in exposure_groups.values():
-        group.sort()
-    grouped = list(exposure_groups.items())
-
-    chosen = []
-    planned_by_deployment = {}
-    used_slots = set()
-    plain_slots = 0
-
-    def slots_used():
-        return len(used_slots) + plain_slots
-
-    def add_upgrade(deployment_id, name, version, text):
-        nonlocal plain_slots
-        planned_by_deployment.setdefault(deployment_id, {})[name] = version
-        chosen.append({
-            "deployment_id": deployment_id,
-            "ecosystem": name[0],
-            "package": name[1],
-            "version": text,
-        })
-        if name[0] == PLAIN:
-            plain_slots += 1
-        else:
-            used_slots.add((name[0], name[1], version))
-
-    def active(deployment):
-        return not deployment["frozen"] and weekday in deployment["windows"]
-
-    def next_single(exposure):
-        deployment_id = exposure["deployment_id"]
-        deployment = deployments.get(deployment_id)
-        advisory = advisories.get(exposure["advisory_id"])
-        if deployment is None or advisory is None or not active(deployment):
-            return None
-        name = (advisory["ecosystem"], advisory["package"])
-        running = deployment["packages"].get(name)
-        planned = planned_by_deployment.get(deployment_id, {})
-        if running is None or name in planned or not inside(running, advisory["ranges"]):
-            return None
-
-        for release in releases_by_package.get(name, ()):
-            version, text = release[0], release[1]
-            if version <= running or inside(version, advisory["ranges"]):
-                continue
-            proposed = dict(planned)
-            proposed[name] = version
-            if not deps.allowed(
-                deployment["packages"], proposed, requires_of, releases_by_package
-            ):
-                continue
-            if name[0] == PLAIN:
-                cost = 1
-            else:
-                cost = int((name[0], name[1], version) not in used_slots)
-            if slots_used() + cost <= slots:
-                return name, version, text
-        return None
-
-    def next_closing_set(exposure):
-        deployment_id = exposure["deployment_id"]
-        deployment = deployments.get(deployment_id)
-        advisory = advisories.get(exposure["advisory_id"])
-        if deployment is None or advisory is None or not active(deployment):
-            return []
-        name = (advisory["ecosystem"], advisory["package"])
-        if (
-            name not in deployment["packages"]
-            or name in planned_by_deployment.get(deployment_id, {})
-            or not inside(deployment["packages"][name], advisory["ranges"])
-        ):
-            return []
-        return deps.closing_sets(
-            deployment["packages"], name, advisory["ranges"], releases_by_package,
-            requires_of,
-            planned_upgrades=planned_by_deployment.get(deployment_id, {}),
-            remaining_slots=slots - slots_used(),
-            used_slots=used_slots,
-        )
-
-    def exposure_heap():
-        heap = []
-        for group_index, ((deployment_id, name), group) in enumerate(grouped):
-            if name in planned_by_deployment.get(deployment_id, {}):
-                continue
-            score, advisory_id, exposure = group[0]
-            heappush(heap, (
-                score, deployment_id, advisory_id, group_index, 0, exposure
-            ))
-        return heap
-
-    def advance(heap, group_index, item_index):
-        deployment_id, name = grouped[group_index][0]
-        group = grouped[group_index][1]
-        next_index = item_index + 1
-        if (
-            next_index < len(group)
-            and name not in planned_by_deployment.get(deployment_id, {})
-        ):
-            score, advisory_id, exposure = group[next_index]
-            heappush(heap, (
-                score, deployment_id, advisory_id, group_index, next_index, exposure
-            ))
-
-    while True:
-        added = False
-        heap = exposure_heap()
-        while heap:
-            _, _, _, group_index, item_index, exposure = heappop(heap)
-            candidate = next_single(exposure)
-            if candidate is None:
-                advance(heap, group_index, item_index)
-                continue
-            name, version, text = candidate
-            add_upgrade(exposure["deployment_id"], name, version, text)
-            added = True
-            # Further exposures in this deployment/package are now ineligible.
-        if added:
-            continue
-
-        selected = None
-        heap = exposure_heap()
-        while heap:
-            _, _, _, group_index, item_index, exposure = heappop(heap)
-            solutions = next_closing_set(exposure)
-            if solutions:
-                selected = (exposure["deployment_id"], solutions[0])
-                break
-            advance(heap, group_index, item_index)
-        if selected is None:
-            break
-
-        deployment_id, solution = selected
-        for name, version in sorted(solution.items()):
-            text = next(
-                release[1] for release in releases_by_package[name]
-                if release[0] == version
-            )
-            add_upgrade(deployment_id, name, version, text)
-
-    return chosen
+    return _Plan(day, slots, view).run()
