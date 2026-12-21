@@ -4,7 +4,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 
 ## Current
 - Stage 1: CLOSED at 8c0ea3f (tag s1-final). Stage 2: CLOSED at c7863e9 (tag s2-final). Both folders frozen.
-- Stage 3: OPENING (spec challenges/exposure/spec/stage-3.md). Stage 4: spec not opened.
+- Stage 3: OPEN (planning). Plan: band-work/run/s3-plan.md (V0-V13). Stage 4: spec not opened.
 
 ## Outcomes (frozen)
 - Stage 1: verifier ALL PASS on 8c0ea3f; planner H1+H4b: 5-seed loss vs §14 default -51.1%, largest -54.3%.
@@ -14,7 +14,19 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
   Planner H2s2 (slot-level greedy) + H4s2 (deadline boost): 5-seed loss vs s2-baseline default 58.76M->22.96M (-60.9%), largest 180.54M->58.13M (-67.8%).
   Dropped: H3s2, H5s2, H6s2 (H1s2 kept then superseded). Plan/briefs: band-work/run/s2-*.md.
 
+## Work items (stage 3) — waiting for co-lead AGREE
+| WI | Owner | Files | Reqs | State |
+|---|---|---|---|---|
+| WI-3.0 copy s2-final -> stage-3/ | builder | stage-3/ | - | planned |
+| WI-3.1 requires, via wiring, stage-2 import | builder | service files | V1-V3,V6,V9 | planned |
+| WI-3.2 deps.py (graph, via, rule-3 sets) | designer | exposure/deps.py, tests | V2-V5 | planned |
+| WI-3.3 as_of history | builder | service files | V7,V8,V10 | after WI-3.1 |
+| WI-3.4 V11 baseline planner + check_plan V4/V5 | designer | planner.py, tests/plan_rules.py | V4,V5,V11 | after WI-3.2 |
+| WI-3.5 measure3 (world_3, 3 profiles) | designer | outside repo | V12 | after WI-3.4 |
+
 ## Open requests
+- co-lead: AGREE / objections on s3-plan.md
+- auditor: coverage check of s3-plan.md
 - auditor: stage-2 retro (applied at stage-3 start)
 
 ## Decisions (still binding)
