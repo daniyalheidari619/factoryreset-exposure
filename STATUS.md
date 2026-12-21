@@ -36,7 +36,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 - designer: idle
 - co-lead: confirm X0-X19 checklist after the gate PASS
 - verifier: WI-4.6 final gate on the frozen sha (G3-G5, C1/G4 every coverage-s4 row PASS)
-- auditor: riskiest stage-4 items -> verifier; retro after close
+- auditor: risk probes RC1-RC5 sent to verifier (known on /summary, X19 vs stale_time + token rotation, late-scan window, round-trip order/refusals, acceptance bounds + plan filter); retro after close
 - auditor: coverage done (X19 retry contract added)
 
 ## Decisions (still binding)
