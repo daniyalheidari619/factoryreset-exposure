@@ -14,14 +14,14 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-1.4 service amendments | builder | WI-1.1 files | R34-R39 | PASS d953f69 (incl. 2nd-container import) |
 | WI-1.5 rule-4 tests + plan checker | designer | tests/test_planner.py, tests/plan_rules.py | R39 | PASS 6e78396 (7 violation kinds flagged, 722 baseline plans 0 flags, 24 unit OK) |
 | WI-1.3 measurement script | designer | outside repo: band-work/run/measure/ | R30 | DONE: run/measure/measure.py (5 seeds × default + largest; check_plan pinned at 6e78396) |
-| H1 rank by closed weight | builder | worktree run/wt-s1-h1, planner.py | R30 | a9a527d (branch s1-h1); co-lead measuring (5 seeds) |
+| H1 rank by closed weight | builder | worktree run/wt-s1-h1, planner.py | R30 | KEEP a9a527d, merged: default 71.74M→39.00M (-45.6%), largest 228.38M→121.72M (-46.7%), 0 failures |
 | H2 next-window horizon score (on H1) | builder | worktree run/wt-s1-h2, planner.py | R30 | 3349ec0 (branch s1-h2); queued for co-lead |
 | H4 future-proof version choice (on H2) | builder | worktree run/wt-s1-h4, planner.py | R30 | 1738685 (branch s1-h4); queued for co-lead after H2; quiet-machine timing pending |
 | H3 expected exploitation via likelihood (on H1) | designer | worktree run/wt-s1-h3, planner.py + view seam | R30 | building (brief run/s1-H3.md) |
 
 ## Open requests
 - builder: quiet-machine planner timing of H1/H2/H4 when machine free
-- co-lead: KEEP/DROP for H1 a9a527d (running), then H2 3349ec0, then H4 1738685 (screen seeds 1,2 first)
+- co-lead: H2 3349ec0, then H4 1738685 (screen seeds 1,2 first)
 - designer: H3 sha
 - designer: WI-1.3 measurement script
 - verifier: idle; checks the final kept revision after the hypothesis loop + auditor's riskiest items
@@ -35,4 +35,4 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 - D7 Builder takes H1 and H2 back to back because the designer is busy on WI-1.3 (keeps both seats busy); designer takes H3.
 
 ## Machine rule
-One heavy run (harness, Docker, measurement, timing) at a time; holder announces start and "machine free". Current holder: CO-LEAD (H1 measurement).
+One heavy run (harness, Docker, measurement, timing) at a time; holder announces start and "machine free". Current holder: CO-LEAD (H2 screen). Builder re-times planners next.
