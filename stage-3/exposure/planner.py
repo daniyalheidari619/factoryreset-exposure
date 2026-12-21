@@ -332,7 +332,7 @@ def plan_upgrades(day, slots, view):
     stamp = {}                  # deployment id -> upgrades planned there so far
     allowed_cache = {}          # (deployment, package, advisory, stamp) -> allowed releases
     incoming_cache = {}         # (deployment, package, stamp) -> interval required of it
-    same_search = {}            # (deployment, package, stamp, closing releases) -> a budget no set fits
+    same_search = {}            # what a search depends on -> a budget no set fits
     no_set = {}                 # (deployment, advisory) -> (stamp, a budget no closing set fits)
     requirements = _Requirements(deployments, releases_by_package, requires_of, used_slots)
 
@@ -495,12 +495,20 @@ def plan_upgrades(day, slots, view):
                     name[0] != PLAIN and (name[0], name[1], release[0]) in used_slots))
                 for release in releases_by_package.get(name, ()))
         else:
-            # Advisories on one package that leave it the same closing releases share a search.
+            # Deployments running the same versions of the packages in requirements, with the
+            # same plan so far, and advisories leaving the same closing releases, share a search.
             running = deployment["packages"][name]
             closing = frozenset(
                 release[0] for release in releases_by_package.get(name, ())
                 if release[0] > running and not inside(release[0], advisory["ranges"]))
-            same = (deployment_id, name, stamp.get(deployment_id, 0), closing)
+            if remaining == 0 and (name[0] == PLAIN or not any(
+                    (name[0], name[1], version) in used_slots for version in closing)):
+                return []      # with no slot left the package needs a shared slot already taken
+            same = (name, closing,
+                    tuple(sorted(item for item in deployment["packages"].items()
+                                 if item[0] in requirements.constrained)),
+                    tuple(sorted(item for item in planned.items()
+                                 if item[0] in requirements.constrained)))
             tried = same_search.get(same)
             if tried is not None and remaining <= tried:
                 return []
