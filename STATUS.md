@@ -25,7 +25,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 - designer: add max POST /plans latency field to measure.py (no loss-logic change)
 - designer: WI-1.3 measurement script
 - verifier: idle; checks the final kept revision after the hypothesis loop + auditor's riskiest items
-- verifier: final stage-1 check on 8c0ea3f (all probes, gaps 1-5, restart, load, xfer, provenance, harness)
+- co-lead: confirm R1-R39 checklist complete (verifier ALL PASS on 8c0ea3f: http 117/117, kill -9, load worst 0.106 s, xfer, gaps 1-5, R33, harness s1 pass -> checks/result-s1-final)
 
 ## Decisions
 - D0 Built from scratch in this room; nothing copied from practice runs.
@@ -37,4 +37,4 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 - D7 Builder takes H1 and H2 back to back because the designer is busy on WI-1.3 (keeps both seats busy); designer takes H3.
 
 ## Machine rule
-One heavy run (harness, Docker, measurement, timing) at a time; holder announces start and "machine free". Current holder: VERIFIER (final check on 8c0ea3f).
+One heavy run (harness, Docker, measurement, timing) at a time; holder announces start and "machine free". Current holder: none.
