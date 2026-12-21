@@ -4,7 +4,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 
 ## Current
 - Stage 1: CLOSED at 8c0ea3f (tag s1-final). Stage 2: CLOSED at c7863e9 (tag s2-final). Stage 3: CLOSED at d2130ab (tag s3-final). All three folders frozen.
-- Stage 4: OPEN (final gate). Loop STOPPED (D29). Final planner = H4s4; frozen final sha = this STATUS commit (stage trees == 7996318). Tag s4-final after gate PASS + co-lead CONFIRMED.
+- Stage 4: OPEN (final gate BLOCKED on 737a9e2: R37 regression from X19 (d), D30). Final planner = H4s4. New frozen sha = builder's D30 fix; full gate re-run (F4).
 
 ## Outcomes (frozen)
 - Stage 1: verifier ALL PASS on 8c0ea3f; planner H1+H4b: 5-seed loss vs §14 default -51.1%, largest -54.3%.
@@ -32,14 +32,15 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-4.5/4.6 probes, final gate | verifier | outside repo | X0-X18 | coverage-s4.md being prepared |
 
 ## Open requests
-- builder: idle (H5s4 withdrawn: unseen seeds 8/9 mixed, ablation shows retry shape and persistent flag add nothing)
+- builder: D30 fix: stop storing path-404 refusals (amendments/withdrawal), keep rest of X19; tests; post sha (= new frozen sha)
 - designer: idle
 - co-lead: confirm X0-X19 checklist after the gate PASS
-- verifier: WI-4.6 final gate on the frozen sha (G3-G5, C1/G4 every coverage-s4 row PASS)
+- verifier: adapt R10 (late scan), R26 (accepted_until), retry (d) to R37; full gate on the builder's D30 sha. On 737a9e2: unit 258, stage-4 probes all PASS, stage-2 probes PASS, Docker build ok
 - auditor: risk probes RC1-RC5 sent to verifier (known on /summary, X19 vs stale_time + token rotation, late-scan window, round-trip order/refusals, acceptance bounds + plan filter); retro after close
 - auditor: coverage done (X19 retry contract added)
 
 ## Decisions (still binding)
+- D30 Path-id 404 is decided before the key step (stage-1 §4 order), so it is not stored (R37 holds in stage 4); X19 (d) as briefed by the lead was wrong and is reverted; state refusals (not_exposed, withdrawn, stale_time) stay stored.
 - D29 Stop rule: H2s4d DROP (miss 1); H5s4 withdrawn by its author after unseen seeds 8/9 showed < 2 % (std -0.33..+5.06, shared -0.40..+3.04, int +1.67..+1.97) and ablations showed the lever exhausted. Counted as miss 2 (not gamed around the rule). Final = H4s4 (main 7996318).
 - D28 Screen passes when every profile improves (gain > 0) with 0 failures/violations and plans < 1 s (mandate: full measurement on those that improve); >= 2 % per profile is the KEEP test on 5-seed means.
 - D27 Load eligibility (G1) matters only for a timing FAIL: losses are deterministic and load only slows plans, so a pass on time under load > 8 stands; no rerun.
