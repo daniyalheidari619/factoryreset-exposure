@@ -1,4 +1,4 @@
-"""The stage-3 starting policy (spec "A starting policy") and the slot-counting plan checker."""
+"""The H1s3 starting policy with Stage 4 rules and its plan checker."""
 
 import hashlib
 import json
@@ -67,7 +67,7 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(plan_upgrades(0, 10, view), [
             up("d3", "plain", "p", "3.0.0"),     # weight 50 first
             up("d1", "plain", "p", "3.0.0"),     # weight 10: one per pair
-            up("d2", "plain", "p", "2.0.0")])    # oldest release closing B
+            up("d2", "plain", "p", "3.0.0")])    # shared slot choice from H1s3
         self.assertEqual(plan_upgrades(0, 2, view), [
             up("d3", "plain", "p", "3.0.0"), up("d1", "plain", "p", "3.0.0")])
 
@@ -75,8 +75,8 @@ class PolicyTests(unittest.TestCase):
         view = heron_fleet(3)
         view["deployments"]["d2"]["windows"] = {1}
         view["deployments"]["d3"]["frozen"] = True
-        self.assertEqual(plan_upgrades(7, 5, view), [up("d1", "heron", "libz", "2.0")])
-        self.assertEqual(plan_upgrades(8, 5, view), [up("d2", "heron", "libz", "2.0")])
+        self.assertEqual(plan_upgrades(7, 5, view), [up("d1", "heron", "libz", "2.1")])
+        self.assertEqual(plan_upgrades(8, 5, view), [up("d2", "heron", "libz", "2.1")])
         self.assertEqual(plan_upgrades(0, 0, view), [])
 
     def test_an_upgrade_names_the_release_as_released(self):
@@ -95,7 +95,7 @@ class PolicyTests(unittest.TestCase):
              "H": ("heron", "libz", [(None, "1!0.1")], 20, None)},
             [("d1", "W", 9), ("d1", "C", 9), ("d1", "H", 9)])
         self.assertEqual(plan_upgrades(0, 9, view), [
-            up("d1", "wren", "libz", "1.1.0-rc.1"), up("d1", "crane", "libz", "1.0-2"),
+            up("d1", "wren", "libz", "1.1.0"), up("d1", "crane", "libz", "1.0-2"),
             up("d1", "heron", "libz", "1!0.1")])
 
     def test_one_slot_upgrades_every_deployment_it_closes_something_for(self):
@@ -104,8 +104,8 @@ class PolicyTests(unittest.TestCase):
         view["advisories"]["B"] = {**view["advisories"]["A"], "ranges": [(None, key("heron", "2.1"))]}
         view["exposures"][3] = {"deployment_id": "d4", "advisory_id": "B", "fix_by": 99}
         got = plan_upgrades(0, 1, view)
-        # The oldest closer is 2.0 for d1-d3. d4 needs 2.1, a separate slot.
-        self.assertEqual(got, [up(f"d{i}", "heron", "libz", "2.0") for i in (1, 2, 3)])
+        # H1s3 chooses 2.1, which closes every exposure with the same shared slot.
+        self.assertEqual(got, [up(f"d{i}", "heron", "libz", "2.1") for i in (1, 2, 3, 4)])
         self.assertEqual(slots_taken([("heron", "libz", key("heron", u["version"])) for u in got]), 1)
         self.assertEqual(check_plan(0, 1, view, got), [])
 
@@ -121,7 +121,7 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual([u["deployment_id"] for u in plan_upgrades(0, 1, view)], ["p1"])
         view["advisories"]["W"]["severity"] = 30                       # 3 x 2 x 30 = 180
         self.assertEqual([u["deployment_id"] for u in plan_upgrades(0, 1, view)],
-                         ["p1"])
+                         ["w1", "w2", "w3"])
 
     def test_a_deployment_the_chosen_release_closes_nothing_for_is_not_upgraded(self):
         view = heron_fleet(2)
@@ -223,8 +223,8 @@ class FuzzTests(unittest.TestCase):
             self.assertEqual(got, plan_upgrades(day, slots, view))
             self.assertEqual(check_plan(day, slots, view, got), [], (case, view, got))
 
-    def test_randomized_outputs_match_s3_baseline_golden(self):
-        """Pin exact plans captured from ebdd379 over seeded randomized views."""
+    def test_randomized_outputs_match_h1s4_golden(self):
+        """Pin exact plans over seeded randomized views."""
         rng = random.Random(20351221)
         rows = []
         for _ in range(64):
@@ -238,11 +238,11 @@ class FuzzTests(unittest.TestCase):
         encoded = json.dumps(rows, sort_keys=True, separators=(",", ":")).encode()
         self.assertEqual(
             hashlib.sha256(encoded).hexdigest(),
-            "643222a4bbe1c76946c4822cea8d6e0eb731f83b62ebd8b196bbc871969045df",
+            "88a5abb512bdf06f7913e554d33eefb86eb9a7fa20583565660efcdfb1fa3299",
         )
 
-    def test_dependency_randomized_outputs_match_s3_baseline_golden(self):
-        """Pin baseline plans when random release requirements form components."""
+    def test_dependency_randomized_outputs_match_h1s4_golden(self):
+        """Pin plans when random release requirements form components."""
         rng = random.Random(20351222)
         rows = []
         for _ in range(64):
@@ -277,7 +277,7 @@ class FuzzTests(unittest.TestCase):
         encoded = json.dumps(rows, sort_keys=True, separators=(",", ":")).encode()
         self.assertEqual(
             hashlib.sha256(encoded).hexdigest(),
-            "eae109a39eccc1d44b4bdc023b1fc312388ee2e8c3c9905f5f4b929d42e870de",
+            "37cb082f6240f8a9525290fddf6c1ace5cc8f9d697c4415af2e886355c7cda56",
         )
 
 
@@ -575,7 +575,7 @@ class RuleAwareWalkTests(unittest.TestCase):
 
 
 class ExposureWalkOrderTests(unittest.TestCase):
-    """V11 uses the current exposure weight, without the Stage 2 deadline-crossing boost."""
+    """H1s3 doubles exposures due before the deployment's next window."""
 
     def fleet(self, fix_by_b, windows_b=(0, 3), day_windows=(0, 3)):
         deployments = {"a": (1, day_windows, False, {("plain", "p"): "1.0.0"}),
@@ -587,8 +587,8 @@ class ExposureWalkOrderTests(unittest.TestCase):
              "QB": ("plain", "q", [(None, "2.0.0")], 60, None)},      # weight 60
             [("a", "PA", 99), ("b", "QB", fix_by_b)])
 
-    def test_no_next_window_deadline_boost_is_applied(self):
-        self.assertEqual([u["deployment_id"] for u in plan_upgrades(0, 1, self.fleet(2))], ["a"])
+    def test_deadline_before_the_next_window_is_boosted(self):
+        self.assertEqual([u["deployment_id"] for u in plan_upgrades(0, 1, self.fleet(2))], ["b"])
 
     def test_the_deadline_on_the_next_window_day_is_not_boosted(self):
         self.assertEqual([u["deployment_id"] for u in plan_upgrades(0, 1, self.fleet(3))], ["a"])
@@ -632,6 +632,14 @@ class StageFourPolicyTests(unittest.TestCase):
             ]}, [])
         ))
 
+    def test_acceptance_history_filters_only_the_days_it_covers(self):
+        view = heron_fleet(1, windows=(0, 1))
+        view["acceptances"] = [
+            {"deployment_id": "d1", "advisory_id": "A", "from": 0, "until": 0}
+        ]
+        self.assertEqual(plan_upgrades(0, 1, view), [])
+        self.assertEqual(plan_upgrades(1, 1, view), [up("d1", "heron", "libz", "2.1")])
+
     def test_withdrawn_advisory_cannot_be_planned_or_close_rule_four(self):
         view = heron_fleet(1)
         view["advisories"]["A"]["withdrawn_day"] = 0
@@ -659,6 +667,26 @@ class StageFourPolicyTests(unittest.TestCase):
         view["plan_moment"] = (0, 2)
         self.assertEqual(plan_upgrades(0, 1, view), [])
         self.assertEqual(check_plan(0, 1, view, []), [])
+
+    def test_amended_severity_is_read_at_the_plan_moment(self):
+        view = make_view(
+            {"a": (5, [0], False, {("plain", "p"): "1.0.0"}),
+             "b": (1, [0], False, {("plain", "q"): "1.0.0"})},
+            {("plain", "p"): ["1.0.0", "2.0.0"],
+             ("plain", "q"): ["1.0.0", "2.0.0"]},
+            {"A": ("plain", "p", [(None, "2.0.0")], 20, None),
+             "B": ("plain", "q", [(None, "2.0.0")], 90, None)},
+            [("a", "A", 99), ("b", "B", 99)],
+        )
+        base = view["advisories"]["A"]
+        view["advisory_events"] = {"A": [
+            {"op": "published", "day": 0, "seq": 0, **base},
+            {"op": "amendment", "day": 0, "seq": 2, "severity": 10},
+        ]}
+        view["plan_moment"] = (0, 1)
+        self.assertEqual(plan_upgrades(0, 1, view), [up("a", "plain", "p", "2.0.0")])
+        view["plan_moment"] = (0, 2)
+        self.assertEqual(plan_upgrades(0, 1, view), [up("b", "plain", "q", "2.0.0")])
 
     def test_withdrawal_takes_effect_at_its_sequence_and_negative_control(self):
         view = heron_fleet(1)
