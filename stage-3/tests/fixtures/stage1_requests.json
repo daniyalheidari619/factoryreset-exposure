@@ -1,0 +1,193 @@
+[
+ {
+  "path": "/releases",
+  "token": "feed-tok",
+  "body": {
+   "package": "libz",
+   "version": "1.0.0",
+   "day": 0
+  },
+  "key": "r0",
+  "status": 201,
+  "response": "{\"release\":{\"package\":\"libz\",\"version\":\"1.0.0\",\"day\":0}}"
+ },
+ {
+  "path": "/releases",
+  "token": "feed-tok",
+  "body": {
+   "package": "libz",
+   "version": "1.1.0",
+   "day": 0
+  },
+  "key": "r1",
+  "status": 201,
+  "response": "{\"release\":{\"package\":\"libz\",\"version\":\"1.1.0\",\"day\":0}}"
+ },
+ {
+  "path": "/releases",
+  "token": "feed-tok",
+  "body": {
+   "package": "libz",
+   "version": "1.2.0",
+   "day": 0
+  },
+  "key": "r2",
+  "status": 201,
+  "response": "{\"release\":{\"package\":\"libz\",\"version\":\"1.2.0\",\"day\":0}}"
+ },
+ {
+  "path": "/advisories",
+  "token": "feed-tok",
+  "body": {
+   "advisory_id": "A1",
+   "package": "libz",
+   "ranges": [
+    {
+     "introduced": "1.0.0",
+     "fixed": "1.2.0"
+    }
+   ],
+   "severity": 75,
+   "likelihood": 100,
+   "day": 1
+  },
+  "key": "a1",
+  "status": 201,
+  "response": "{\"advisory\":{\"advisory_id\":\"A1\",\"package\":\"libz\",\"ranges\":[{\"introduced\":\"1.0.0\",\"fixed\":\"1.2.0\"}],\"severity\":75,\"likelihood\":100,\"published_day\":1,\"exploited_day\":null}}"
+ },
+ {
+  "path": "/deployments/d1/scans",
+  "token": "scan-tok",
+  "body": {
+   "day": 2,
+   "packages": [
+    {
+     "package": "libz",
+     "version": "1.0.0"
+    }
+   ]
+  },
+  "key": "s1",
+  "status": 200,
+  "response": "{\"deployment\":{\"deployment_id\":\"d1\",\"team_id\":\"t1\",\"criticality\":3,\"windows\":[0,3],\"packages\":[{\"package\":\"libz\",\"version\":\"1.0.0\"}],\"last_scan_day\":2}}"
+ },
+ {
+  "path": "/advisories/A1/exploited",
+  "token": "feed-tok",
+  "body": {
+   "day": 3
+  },
+  "key": "x1",
+  "status": 200,
+  "response": "{\"advisory\":{\"advisory_id\":\"A1\",\"package\":\"libz\",\"ranges\":[{\"introduced\":\"1.0.0\",\"fixed\":\"1.2.0\"}],\"severity\":75,\"likelihood\":100,\"published_day\":1,\"exploited_day\":3}}"
+ },
+ {
+  "path": "/deployments/d2/changes",
+  "token": "ops-tok",
+  "body": {
+   "day": 4,
+   "criticality": 2
+  },
+  "key": "c1",
+  "status": 200,
+  "response": "{\"deployment\":{\"deployment_id\":\"d2\",\"team_id\":\"t2\",\"criticality\":2,\"windows\":[1],\"packages\":[],\"last_scan_day\":null}}"
+ },
+ {
+  "path": "/tokens",
+  "token": "ops-tok",
+  "body": {
+   "team_id": "t2",
+   "token": "tok-t2b",
+   "day": 4
+  },
+  "key": "t1",
+  "status": 200,
+  "response": "{\"token\":{\"team_id\":\"t2\",\"day\":4}}"
+ },
+ {
+  "path": "/plans",
+  "token": "ops-tok",
+  "body": {
+   "day": 6,
+   "slots": 3
+  },
+  "key": "p1",
+  "status": 201,
+  "response": "{\"plan\":{\"day\":6,\"slots\":3,\"upgrades\":[]}}"
+ },
+ {
+  "path": "/advisories",
+  "token": "feed-tok",
+  "body": {
+   "advisory_id": "A2",
+   "package": "libz",
+   "ranges": [
+    {
+     "introduced": null,
+     "fixed": "1.1.0"
+    },
+    {
+     "introduced": "1.5.0",
+     "fixed": null
+    }
+   ],
+   "severity": 95,
+   "likelihood": 7,
+   "day": 6
+  },
+  "key": "a2",
+  "status": 201,
+  "response": "{\"advisory\":{\"advisory_id\":\"A2\",\"package\":\"libz\",\"ranges\":[{\"introduced\":null,\"fixed\":\"1.1.0\"},{\"introduced\":\"1.5.0\",\"fixed\":null}],\"severity\":95,\"likelihood\":7,\"published_day\":6,\"exploited_day\":null}}"
+ },
+ {
+  "path": "/tokens",
+  "token": "ops-tok",
+  "body": {
+   "role": "feed",
+   "token": "feed-tok-2",
+   "day": 6
+  },
+  "key": "t2",
+  "status": 200,
+  "response": "{\"token\":{\"role\":\"feed\",\"day\":6}}"
+ },
+ {
+  "path": "/plans",
+  "token": "ops-tok",
+  "body": {
+   "day": 7,
+   "slots": 3
+  },
+  "key": "p2",
+  "status": 201,
+  "response": "{\"plan\":{\"day\":7,\"slots\":3,\"upgrades\":[{\"deployment_id\":\"d1\",\"package\":\"libz\",\"version\":\"1.2.0\"}]}}"
+ },
+ {
+  "path": "/releases",
+  "token": "feed-tok-2",
+  "body": {
+   "package": "libz",
+   "version": "9.9.9",
+   "day": 1
+  },
+  "key": "stale",
+  "status": 409,
+  "response": "{\"error\":{\"code\":\"stale_time\",\"message\":\"day is lower than the highest day\"}}"
+ },
+ {
+  "path": "/deployments/d1/scans",
+  "token": "scan-tok",
+  "body": {
+   "day": 7,
+   "packages": [
+    {
+     "package": "libz",
+     "version": "3.0.0"
+    }
+   ]
+  },
+  "key": "bad",
+  "status": 409,
+  "response": "{\"error\":{\"code\":\"unknown_release\",\"message\":\"libz 3.0.0 has not been released\"}}"
+ }
+]
