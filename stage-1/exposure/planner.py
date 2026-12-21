@@ -1,4 +1,4 @@
-"""Deterministic implementation of the Stage 1 §14 starting plan policy."""
+"""Stage 1 planner, hypothesis H1: per (deployment, package), the version closing the most weight."""
 
 from bisect import bisect_left, bisect_right
 from collections.abc import Mapping
@@ -37,26 +37,56 @@ def _merge_ranges(ranges):
     return tuple((lower, upper) for lower, upper in merged)
 
 
-def _oldest_closing_release(current, releases, merged_ranges):
-    """Find the first released version newer than current and outside the ranges."""
-    index = bisect_right(releases, current)
-    while index < len(releases):
-        candidate = releases[index]
-        for lower, upper in merged_ranges:
-            if (lower is None or candidate >= lower) and (
-                upper is None or candidate < upper
-            ):
-                if upper is None:
-                    return None
-                index = bisect_left(releases, upper, index + 1)
-                break
-        else:
-            return candidate
-    return None
+def _spans(releases, merged_ranges):
+    """The index ranges (start, stop) of `releases` that lie inside the merged ranges."""
+    spans = []
+    for lower, upper in merged_ranges:
+        start = 0 if lower is None else bisect_left(releases, lower)
+        stop = len(releases) if upper is None else bisect_left(releases, upper)
+        if start < stop:
+            spans.append((start, stop))
+    return spans
+
+
+def _best_version(releases, first, items):
+    """Pick the release index (>= first) closing the largest total weight of `items`.
+
+    `items` holds (weight, spans) per open exposure of one deployment/package pair, where
+    `spans` are the release index ranges still inside that exposure's advisory. A version
+    is a candidate only when it closes at least one exposure. Ties: fewer exposures left
+    open, then the oldest version. Returns (closed weight, index) or None.
+    """
+    total_weight = sum(weight for weight, _ in items)
+    changes = {first: [0, 0]}
+    for weight, spans in items:
+        for start, stop in spans:
+            if stop <= first:
+                continue
+            begin = start if start > first else first
+            changes.setdefault(begin, [0, 0])
+            changes[begin][0] += weight
+            changes[begin][1] += 1
+            changes.setdefault(stop, [0, 0])
+            changes[stop][0] -= weight
+            changes[stop][1] -= 1
+    open_weight = open_count = 0
+    best = None
+    for index in sorted(changes):
+        if index >= len(releases):
+            break
+        delta = changes[index]
+        open_weight += delta[0]
+        open_count += delta[1]
+        if open_count == len(items):
+            continue
+        key = (total_weight - open_weight, -open_count)
+        if best is None or key > best[0]:
+            best = (key, index)
+    return None if best is None else (best[0][0], best[1])
 
 
 def plan_upgrades(day, slots, view):
-    """Return the §14 upgrades in deterministic policy order.
+    """Return upgrades ranked by the weight their version closes, at most one per pair.
 
     ``view`` may be a mapping or an object whose attributes match the contract.
     """
@@ -69,14 +99,8 @@ def plan_upgrades(day, slots, view):
     exposures = _field(view, "exposures")
     weekday = day % 7
 
-    # One package can have many advisories and each deployment can expose to
-    # each of them. The policy can emit only one upgrade per deployment/package,
-    # so retain just the first (highest-weight, then lowest advisory id) eligible
-    # exposure for each pair before sorting the plan.
-    best_by_pair = {}
-    range_cache = {}
-    release_cache = {}
-
+    pairs = {}
+    spans_cache = {}
     for exposure in exposures:
         deployment_id = exposure["deployment_id"]
         advisory_id = exposure["advisory_id"]
@@ -86,56 +110,31 @@ def plan_upgrades(day, slots, view):
             continue
         if weekday not in deployment["windows"]:
             continue
-
         package = advisory["package"]
-        current = deployment["packages"].get(package)
         releases = releases_by_package.get(package)
-        if current is None or not releases:
+        if not releases or package not in deployment["packages"]:
             continue
+        spans = spans_cache.get(advisory_id)
+        if spans is None:
+            spans = _spans(releases, _merge_ranges(advisory["ranges"]))
+            spans_cache[advisory_id] = spans
+        pairs.setdefault((deployment_id, package), []).append((
+            weight(deployment["criticality"], advisory["severity"],
+                   advisory["exploited_day"], exposure["fix_by"], day),
+            spans))
 
-        cache_key = (advisory_id, current)
-        target = release_cache.get(cache_key)
-        if cache_key not in release_cache:
-            merged = range_cache.get(advisory_id)
-            if merged is None:
-                merged = _merge_ranges(advisory["ranges"])
-                range_cache[advisory_id] = merged
-            target = _oldest_closing_release(current, releases, merged)
-            release_cache[cache_key] = target
-        if target is None:
-            continue
-
-        current_weight = weight(
-            deployment["criticality"],
-            advisory["severity"],
-            advisory["exploited_day"],
-            exposure["fix_by"],
-            day,
-        )
-        pair = (deployment_id, package)
-        prior = best_by_pair.get(pair)
-        if prior is None or current_weight > prior[0] or (
-            current_weight == prior[0] and advisory_id < prior[1]
-        ):
-            best_by_pair[pair] = (current_weight, advisory_id, target)
-
-    ranked = sorted(
-        (
-            (current_weight, deployment_id, advisory_id, package, target)
-            for (deployment_id, package), (
-                current_weight,
-                advisory_id,
-                target,
-            ) in best_by_pair.items()
-        ),
-        key=lambda item: (-item[0], item[1], item[2]),
-    )
+    candidates = []
+    for (deployment_id, package), items in pairs.items():
+        releases = releases_by_package[package]
+        current = deployments[deployment_id]["packages"][package]
+        first = bisect_right(releases, current)
+        best = _best_version(releases, first, items)
+        if best is not None:
+            candidates.append((-best[0], deployment_id, package, releases[best[1]]))
+    candidates.sort(key=lambda item: item[:3])
 
     return [
-        {
-            "deployment_id": deployment_id,
-            "package": package,
-            "version": ".".join(str(part) for part in target),
-        }
-        for _, deployment_id, _, package, target in ranked[:slots]
+        {"deployment_id": deployment_id, "package": package,
+         "version": ".".join(str(part) for part in target)}
+        for _, deployment_id, package, target in candidates[:slots]
     ]
