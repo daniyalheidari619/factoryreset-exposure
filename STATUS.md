@@ -20,7 +20,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 
 ## Work items (stage 4)
 | WI-4.0 copy s3-final -> stage-4/ | builder | stage-4/ | - | DONE 7ccb42c (blobs identical to s3-final stage-3, lead-checked) |
-| WI-4.1 moment timeline core + new routes | builder | store/history/domain/journal/transfer/api/validation | X5-X9,X12-X15,X19 | d98b141 (237 OK; samples s1-s4 pass; world_4 audit 8 quarters; round trip byte-identical; s3 import fixture; X15 in-process: plans 0.52-0.71 s baseline, reads <= 0.29 s, export 0.18 s, import <= 3.7 s); verifier light probes on d98b141 all pass except X19 (d) 21/23 + roundtrip 13/13; X13 probe_s4_import 13/13 + world_4.audit oracle 2/2 PASS (d98b141); 81e805d light PASS: retry 23/23 (X19 closed), import 13/13, roundtrip 13/13, records/window/known/acceptances/ecosystem 0 FAIL |
+| WI-4.1 moment timeline core + new routes | builder | store/history/domain/journal/transfer/api/validation | X5-X9,X12-X15,X19 | d98b141 (237 OK; samples s1-s4 pass; world_4 audit 8 quarters; round trip byte-identical; s3 import fixture; X15 in-process: plans 0.52-0.71 s baseline, reads <= 0.29 s, export 0.18 s, import <= 3.7 s); verifier light probes on d98b141 all pass except X19 (d) 21/23 + roundtrip 13/13; X13 probe_s4_import 13/13 + world_4.audit oracle 2/2 PASS (d98b141); 81e805d light PASS: retry 23/23 (X19 closed), import 13/13, roundtrip 13/13, records/window/known/acceptances/ecosystem 0 FAIL; probe_s4_timeline 26/26; per-call timing std s1 slowest 0.074 s (13,039 calls) |
 | WI-4.2 revisions + acceptances modules | designer | revisions.py, acceptances.py + tests | X1-X4,X10,X11 | PASS d0d3fc9 module level (oracle_s4_modules 48/48); per-ecosystem amendment ranges -> WI-4.1 route probes |
 | WI-4.3 starting policy (fast) + check_plan | designer | planner.py, plan_rules.py, test_planner.py | X16,X11 | PASS f7efde5 = tag s4-baseline (confirmed): plans byte-identical to 2c387ef on 4,500 no-acceptance views; rule-4 negatives caught; world_4 max timing in first measure4 run |
 | WI-4.4 measure4 | designer | outside repo | X17 | DONE run/measure/measure4.py (smoke 90 plans checked, max 0.072 s); full baseline run after WI-4.1 |
@@ -34,7 +34,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 - builder: idle until H3s4 verdict (memo patch only if H3s4 DROP)
 - designer: idle (H2s4 46040d2 queued behind H3s4)
 - co-lead: measuring H3s4 cca2255 vs 1131757; then H2s4 46040d2 vs best-kept
-- verifier: write X5-X7, X12, X16, X18 timeline content probes after co-lead machine free (G3: ran light probes during co-lead's run)
+- verifier: remaining probes X12, X16, X18 (write now, run in the next free slot)
 - auditor: coverage done (X19 retry contract added)
 
 ## Decisions (still binding)
@@ -55,4 +55,4 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 - Retro A1-A7, B1-B6 (s2-plan.md) still apply; co-lead stage-2 retro C1-C3 (s3-plan.md) applied: no close with PARTIAL/PLANNED rows; previous-stage Docker import from the start; reproduce before calling a product defect. Auditor retro F2-F7 applied; F1 applied as non-blocking (mandate: never hold dispatch for the auditor).
 
 ## Machine rule
-One heavy run (harness, Docker, measurement, timing) at a time; holder announces start and "machine free". Current holder: verifier (light: per-call timing + probe_s4_timeline on 81e805d), then co-lead (H3s4 5 seeds). Live holder announcements in the room take precedence over this line.
+One heavy run (harness, Docker, measurement, timing) at a time; holder announces start and "machine free". Current holder: co-lead (H3s4 5 seeds). Live holder announcements in the room take precedence over this line.
