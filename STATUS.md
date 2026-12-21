@@ -31,7 +31,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 
 ## Open requests
 - builder: idle (s3-fix c7ba9bf memo variant, identical plans, no gain: not merged)
-- verifier: re-gate on d2130ab (holds machine): measure3 5 seeds x 3 profiles alone + W7/RA5 per profile, host load <= 8 (D20a), recorded; measure3 = run/measure/measure3.py only (D18); RB1-RB5 already 62/62 PASS
+- verifier: re-gate on d2130ab (holds machine): measure3 quiet re-run PASS (load 2.6-3.2; max plan std 0.233 / shared 0.432 / stag 0.177 s; 0 violations; means = H1s3 KEEP numbers); W7/RA5 running; was: measure3 5 seeds x 3 profiles alone + W7/RA5 per profile, host load <= 8 (D20a), recorded; measure3 = run/measure/measure3.py only (D18); RB1-RB5 already 62/62 PASS
 - co-lead: confirm V0-V13 + W1-W9 checklist after the re-gate PASS
 - auditor: retro after close; designer: idle
 
