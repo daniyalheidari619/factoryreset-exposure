@@ -24,10 +24,11 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-2.5 measure world_2 | designer | outside repo run/measure | T18 | DONE run/measure/measure2.py (baseline screen after s2-baseline tag) |
 | H1s2 port stage-1 kept planner + slot sharing | designer | worktree run/wt-s2-h1, planner.py | T18 | a90c784 (branch s2-h1, parent s2-baseline; 103 unit OK); queued for co-lead |
 | H2s2 slot-level greedy | builder | worktree run/wt-s2-h2 from s2-baseline | T18 | 148313d (branch s2-h2, parent s2-baseline; 104 unit OK); queued after H1s2 |
+| H3s2 freeze-aware urgency | designer | worktree run/wt-s2-h3 | T18 | building (brief run/s2-H3.md) |
 
 ## Open requests
 - builder: WI-2.4 sha (tag s2-baseline)
-- designer: measure2 baseline screen (after verifier's light run)
+- designer: H3s2 sha (baseline screen done: run/measure/artifacts/world2-baseline-screen.json, 0 failures)
 - co-lead: H1s2 a90c784 then H2s2 148313d, each screened vs s2-baseline (seeds 1,2) after designer's baseline screen
 - builder: review designer's route seam 7376281
 - verifier: T20-T25 probes + coverage-s2.md update; final stage-2 gate on the final main (after WI-2.6 + hypothesis loop) on the WI-2.4 sha (plans, stage-1 import, R1-R39, kill -9, xfer, refusal replay, load, network none, harness)
@@ -49,4 +50,4 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 - Retro A1-A7 (s2-plan.md) applied: frozen measurement protocol, isolated hypothesis branches from best-kept sha, screen gates, machine queue here, full JSON artifacts, invariant-based probes, final check on merged sha.
 
 ## Machine rule
-One heavy run (harness, Docker, measurement, timing) at a time; holder announces start and "machine free". Current holder: none.
+One heavy run (harness, Docker, measurement, timing) at a time; holder announces start and "machine free". Current holder: CO-LEAD (H1s2 then H2s2 screens).
