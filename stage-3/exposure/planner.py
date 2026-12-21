@@ -37,6 +37,7 @@ from .domain import inside, weight
 
 PLAIN = "plain"
 DEADLINE_BOOST = 2    # a closure that beats the deadline counts this many times
+SET_LIMIT = 6         # closing sets of one pair weighed against each other
 
 
 def _field(value, name):
@@ -241,9 +242,174 @@ def _closable(first, count, spans):
     return at < count
 
 
+def _intersect(first, second):
+    """The key ranges inside both lists of half-open ranges (None: unbounded)."""
+    found = []
+    for low_a, high_a in first:
+        for low_b, high_b in second:
+            low = low_b if low_a is None else low_a if low_b is None else max(low_a, low_b)
+            high = high_b if high_a is None else high_a if high_b is None else min(high_a, high_b)
+            if low is None or high is None or low < high:
+                found.append((low, high))
+    return found
+
+
 def _upgrade(deployment_id, name, text):
     return {"deployment_id": deployment_id, "ecosystem": name[0], "package": name[1],
             "version": text}
+
+
+class _Choice:
+    """The versions a deployment's packages may end up at, as a constraint problem.
+
+    A set of upgrades is a version for each package that takes part in requirements. A
+    requirement between two packages binds only when one of them changes. `possible` narrows
+    every package's versions until each has one that goes with the others' and branches
+    where several remain.
+    """
+
+    def __init__(self, plan, domains, current, planned):
+        self.plan = plan
+        self.planned = planned    # packages the plan already upgrades: fixed, and not counted
+        self.domains = domains
+        self.current = current
+        self.fits = {}
+        self.neighbours = {node: set() for node in domains}
+        for node, values in domains.items():
+            for version in values:
+                for required in plan.requirements_on(node, version):
+                    if required in domains:
+                        self.neighbours[node].add(required)
+                        self.neighbours[required].add(node)
+        self.initial = {node: frozenset(values) for node, values in domains.items()}
+
+    def signature(self):
+        """What the problem is, so that deployments running the same versions share an answer."""
+        return tuple(sorted(
+            (node, self.current[node], tuple(sorted(values)), node in self.planned)
+            for node, values in self.domains.items()))
+
+    def connected(self, target):
+        """Keep only the packages tied to `target` by requirements (the rest cannot matter)."""
+        near, pending = {target}, [target]
+        while pending:
+            for other in self.neighbours[pending.pop()] - near:
+                near.add(other)
+                pending.append(other)
+        self.domains = {node: values for node, values in self.domains.items() if node in near}
+
+    def solutions(self, left, limit, rank):
+        """Up to `limit` sets of upgrades with the fewest upgrades that fit in `left` new slots.
+
+        A set is {package: version} of the packages it changes. `rank(package, version)`
+        orders the versions a package is tried at (smaller first, after leaving it as it is).
+        """
+        probe = []
+        self._enumerate(self.domains, set(self.domains), left, None, 1, rank, probe)
+        if not probe:
+            return []
+        for size in range(1, len(probe[0]) + 1):
+            found = []
+            self._enumerate(self.domains, set(self.domains), left, size, limit, rank, found)
+            if found:
+                return found
+        return probe
+
+    def _enumerate(self, domains, touched, left, size, limit, rank, found):
+        """Collect sets of `size` upgrades (any number when `size` is None) into `found`."""
+        if len(found) >= limit or not self._narrow(domains, touched):
+            return
+        must = sum(1 for node, values in domains.items()
+                   if node not in self.planned and self.current[node] not in values)
+        fixed = [node for node, values in domains.items() if node not in self.planned
+                 and len(values) == 1 and self.current[node] not in values]
+        if (size is not None and must > size) or (left is not None and sum(
+                self._price(node, next(iter(domains[node]))) for node in fixed) > left):
+            return
+        if size is not None and len(fixed) == size:
+            # The upgrades are all chosen: every other package stays as it is.
+            for node, values in domains.items():
+                if node not in self.planned and node not in fixed and len(values) > 1:
+                    if self.current[node] not in values:
+                        return
+                    domains[node] = {self.current[node]}
+            if self._narrow(domains, set(domains)):
+                found.append({node: next(iter(domains[node])) for node in fixed})
+            return
+        open_nodes = [node for node, values in domains.items() if len(values) > 1]
+        if not open_nodes:
+            if size is None:
+                found.append({node: next(iter(domains[node])) for node in fixed})
+            return
+        node = min(open_nodes, key=lambda candidate: (len(domains[candidate]), candidate))
+        current = self.current[node]
+        for version in sorted(domains[node], key=lambda value: (value != current,
+                                                               rank(node, value))):
+            trial = {other: set(values) for other, values in domains.items()}
+            trial[node] = {version}
+            self._enumerate(trial, self.neighbours[node], left, size, limit, rank, found)
+            if len(found) >= limit:
+                return
+
+    def _price(self, node, version):
+        """The new slots upgrading a package to a version takes."""
+        if version == self.current[node]:
+            return 0
+        return 0 if (node[0], node[1], version) in self.plan.used_slots else 1
+
+    def _narrow(self, domains, touched):
+        """Drop the versions no choice for the other packages can go with, starting from the
+        packages whose neighbours changed; False if a package runs dry."""
+        queue = list(touched)
+        queued = set(queue)
+        while queue:
+            node = queue.pop()
+            queued.discard(node)
+            values = domains[node]
+            dropped = [version for version in values
+                       if not self._supported(node, version, domains)]
+            if dropped:
+                values.difference_update(dropped)
+                if not values:
+                    return False
+                for other in self.neighbours[node]:
+                    if other not in queued:
+                        queue.append(other)
+                        queued.add(other)
+        return True
+
+    def _supported(self, node, version, domains):
+        if version != self.current[node]:
+            for required in self.plan.requirements_on(node, version):
+                if required not in domains:
+                    return False    # a changed package whose requirement names an absent one
+        for other in self.neighbours[node]:
+            if self._going_with(node, version, other).isdisjoint(domains[other]):
+                return False
+        return True
+
+    def _going_with(self, node, version, other):
+        """The versions of `other` that can run together with `node` at `version`."""
+        key = (node, version, other)
+        found = self.fits.get(key)
+        if found is None:
+            found = self.fits[key] = frozenset(
+                y for y in self.initial[other] if self._fit(node, version, other, y))
+        return found
+
+    def _fit(self, node, x, other, y):
+        if x == self.current[node] and y == self.current[other]:
+            return True
+        for source, held, target, version in ((node, x, other, y), (other, y, node, x)):
+            bounds = self.plan.requirements_on(source, held).get(target)
+            if bounds is None:
+                continue
+            introduced, fixed = bounds
+            if not self.plan.releases.get(target) \
+                    or (introduced is not None and version < introduced) \
+                    or (fixed is not None and version >= fixed):
+                return False
+        return True
 
 
 class _Plan:
@@ -276,6 +442,8 @@ class _Plan:
         self.stamp = {}              # deployment id -> number of upgrades planned there
         self.dirty = set()
         self.set_cache = {}
+        self.impossible = set()      # problems known to have no closing set
+        self.requirement_memo = {}
 
         self.shared = {}             # name -> _Package
         self.free_plain = []         # sorted candidates of plain pairs outside requirements
@@ -554,7 +722,10 @@ class _Plan:
         return dep_id in self.shared[name].members
 
     def _needing_sets(self):
-        """The exposures no allowed single upgrade closes, heaviest deployments first."""
+        """The (deployment, package) pairs no allowed single upgrade closes, heaviest first.
+
+        Only pairs with an exposure some release closes are listed.
+        """
         found = []
         for dep_id, names in self.constrained_pairs.items():
             planned = self.planned.get(dep_id, {})
@@ -563,30 +734,71 @@ class _Plan:
                     continue
                 items, first = self.pairs[name][dep_id]
                 count = len(self._keys(name))
-                for _, spans, advisory_id in items:
-                    if _closable(first, count, spans):
-                        found.append((-self.total[dep_id], dep_id, advisory_id, name))
+                if any(_closable(first, count, spans) for _, spans, _ in items):
+                    found.append((-self.total[dep_id], dep_id, name))
         found.sort()
         return found
 
-    def _sets(self, dep_id, advisory_id, name, left):
-        """The minimum closing sets of one deployment that fit in `left` new slots."""
+    def _sets(self, dep_id, name, left):
+        """Closing sets of one deployment's pair, with the fewest upgrades, that fit in `left`
+        new slots; empty when there is none.
+
+        A set closes some exposure of the pair when it upgrades the package to a release
+        outside the ranges of all of them together, so one search serves every exposure.
+        """
         stamp = self.stamp.get(dep_id, 0)
-        cached = self.set_cache.get((dep_id, advisory_id))
+        cached = self.set_cache.get((dep_id, name))
         if cached is None or cached[0] != stamp:
-            solutions = deps.closing_sets(
-                self.deployments[dep_id]["packages"], name,
-                self.advisories[advisory_id]["ranges"], self.releases, self.requires_of,
-                planned_upgrades=self.planned.get(dep_id, {}))
-            cached = self.set_cache[(dep_id, advisory_id)] = (stamp, solutions)
+            choice = self._choice(dep_id, name)
+            signature = choice.signature()
+            found = [] if signature in self.impossible else choice.solutions(
+                None, SET_LIMIT, self._rank(dep_id))
+            if not found:
+                self.impossible.add(signature)
+            cached = self.set_cache[(dep_id, name)] = (stamp, found)
         fitting = [s for s in cached[1] if _new_slots(s, self.used_slots) <= left]
         if fitting or not cached[1]:
             return fitting
-        return deps.closing_sets(
-            self.deployments[dep_id]["packages"], name,
-            self.advisories[advisory_id]["ranges"], self.releases, self.requires_of,
-            planned_upgrades=self.planned.get(dep_id, {}), remaining_slots=left,
-            used_slots=self.used_slots)
+        return self._choice(dep_id, name).solutions(left, SET_LIMIT, self._rank(dep_id))
+
+    def requirements_on(self, name, version):
+        """What a release requires, as {required name: (introduced, fixed)}."""
+        key = (name, version)
+        found = self.requirement_memo.get(key)
+        if found is None:
+            found = self.requirement_memo[key] = {
+                (name[0], required): bounds
+                for required, bounds in self.requires_of(name, version) or ()}
+        return found
+
+    def _choice(self, dep_id, name):
+        """The versions the packages tied to a pair may end up at, closing the pair."""
+        ranges = None
+        for _, _, advisory_id in self.pairs[name][dep_id][0]:
+            advisory_ranges = self.advisories[advisory_id]["ranges"]
+            ranges = advisory_ranges if ranges is None else _intersect(ranges, advisory_ranges)
+        planned = self.planned.get(dep_id, {})
+        domains, current = {}, {}
+        for node, running in self.deployments[dep_id]["packages"].items():
+            if node in self.constrained:
+                current[node] = running
+                domains[node] = {planned[node]} if node in planned else {
+                    running, *(release[0] for release in self.releases.get(node, ())
+                               if release[0] > running)}
+        domains[name] = {version for version in domains[name] if version != current[name]
+                         and not inside(version, ranges)}
+        choice = _Choice(self, domains, current, planned)
+        choice.connected(name)
+        return choice
+
+    def _rank(self, dep_id):
+        """A version order for a deployment: the more weight it closes, the earlier."""
+        def rank(node, version):
+            held = self.pairs.get(node, {}).get(dep_id)
+            if held is None:
+                return (0, version)
+            return (-_closed_weight(held[0], bisect_left(self._keys(node), version)), version)
+        return rank
 
     def _set_value(self, dep_id, solution):
         """The weight a deployment's set of upgrades closes."""
@@ -601,10 +813,10 @@ class _Plan:
         """The closing set worth more per new slot than `rate`: (deployment id, set), or None."""
         left = self.slots - self._used()
         best, best_rate = None, rate
-        for neg_total, dep_id, advisory_id, name in self._needing_sets():
+        for neg_total, dep_id, name in self._needing_sets():
             if -neg_total <= best_rate:
                 break      # a set cannot be worth more than all the deployment's exposures
-            for solution in self._sets(dep_id, advisory_id, name, left):
+            for solution in self._sets(dep_id, name, left):
                 new = _new_slots(solution, self.used_slots)
                 worth = float("inf") if new == 0 else self._set_value(dep_id, solution) / new
                 if worth > best_rate:
