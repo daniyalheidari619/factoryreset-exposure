@@ -28,7 +28,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | H2s4 bounded joint choice (singles + sets) under slot budget | designer | worktree run/wt-s4-h2 from 1131757 | X17 | 46040d2 (215 OK); builder overlay at largest std: 0.53 s, loss 543.0M vs H1s4 467.2M (one quarter, not a verdict); H2s4b e8a8d91 on s4-h2b (from f31a9dc; 252 OK; matched timing 0.253/0.183 s vs H3s4 0.176/0.220 s); DROP e8a8d91: every candidate /plans timed out at 30 s (8/8 runs, load 3.2-5.7; hang); miss 1; designer diagnosing |
 | WI-4.7 POST /plans service-side perf (X15) | builder | worktree run/wt-s4-perf from 81e805d; store/history/api | X15 | profiled: service side 0.01-0.05 s; planner 0.27-0.73 s at largest (load 5-6). No s4-perf commit. D26: identity memo (patch run/s4-perf-planner-state-memo.patch, 0.76->0.60 s, 0 diffs/270 calls) on main after H1s4 KEEP; H3s4 cap/prune (builder) |
 | H3s4 shared closing-set searches by state, newest first, pair-local prune (no cap) | builder | s4-h3 | X17, X15 | KEEP cca2255 vs H1s4 (5 seeds, 20/20 load-eligible): std 102.54M->98.35M (-4.08%), shared 124.02M->117.71M (-5.09%), stag 114.45M->109.88M (-3.99%), int 151.12M->144.98M (-4.06%); 0 viol.; max plan 0.738 s; merged 8afb2dc (planner == cca2255, lead-checked; 251 OK) |
-| H4s4 price candidates by chance the upgrade takes effect (recent unconfirmed plans, team) | builder | s4-h4 from f31a9dc; planner.py + Store.planner_view | X17 | d34702a (258 OK; fuzz 16k 0 viol.; worst plan 0.20 s largest; constants from unseen seed 7: fresh 90, retry 55, cut team x40 %); co-lead measuring vs f31a9dc |
+| H4s4 price candidates by chance the upgrade takes effect (recent unconfirmed plans, team) | builder | s4-h4 from f31a9dc; planner.py + Store.planner_view | X17 | d34702a (258 OK; fuzz 16k 0 viol.; worst plan 0.20 s largest; constants from unseen seed 7: fresh 90, retry 55, cut team x40 %); screen (2 seeds) improves all: +4.52/+1.67/+4.16/+6.18 %, 0 viol., max 0.533 s -> 5-seed run (D28); baseline f31a9dc had one 1.096 s plan (int s1), load asked |
 | WI-4.5/4.6 probes, final gate | verifier | outside repo | X0-X18 | coverage-s4.md being prepared |
 
 ## Open requests
@@ -39,6 +39,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 - auditor: coverage done (X19 retry contract added)
 
 ## Decisions (still binding)
+- D28 Screen passes when every profile improves (gain > 0) with 0 failures/violations and plans < 1 s (mandate: full measurement on those that improve); >= 2 % per profile is the KEEP test on 5-seed means.
 - D27 Load eligibility (G1) matters only for a timing FAIL: losses are deterministic and load only slows plans, so a pass on time under load > 8 stands; no rerun.
 - D26 Plan time is planner-bound (H1s4 up to 0.73 s at largest standard, in-process, load 5-6): apply builder's identity-preserving closing-set state memo after the H1s4 verdict (not a hypothesis: 0 plan diffs); deterministic cap/prune is H3s4 (changes plans, measured).
 - D25/D25a Planner budget unit test is an internal margin (spec limit 1 s is checked per request in the gate): best of 3 < 0.5 s at the same volume (0.3 s flaked at 0.301/0.411 s under load).
