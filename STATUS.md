@@ -4,7 +4,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 
 ## Current
 - Stage 1: CLOSED at 8c0ea3f (tag s1-final). Stage 2: CLOSED at c7863e9 (tag s2-final). Stage 3: CLOSED at d2130ab (tag s3-final). All three folders frozen.
-- Stage 4: OPEN (building + hypothesis loop; misses in a row 0; best-kept = main 8afb2dc = H3s4 merge). Plan run/s4-plan.md (X0-X18, WI-4.0..4.6, D21-D24). Co-lead AGREE after objection 1 resolved (D24). Retro G1-G5 applied.
+- Stage 4: OPEN (building + hypothesis loop; misses in a row 1 (H2s4b); best-kept = main 8afb2dc = H3s4 merge). Plan run/s4-plan.md (X0-X18, WI-4.0..4.6, D21-D24). Co-lead AGREE after objection 1 resolved (D24). Retro G1-G5 applied.
 
 ## Outcomes (frozen)
 - Stage 1: verifier ALL PASS on 8c0ea3f; planner H1+H4b: 5-seed loss vs §14 default -51.1%, largest -54.3%.
@@ -25,7 +25,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-4.3 starting policy (fast) + check_plan | designer | planner.py, plan_rules.py, test_planner.py | X16,X11 | PASS f7efde5 = tag s4-baseline (confirmed): plans byte-identical to 2c387ef on 4,500 no-acceptance views; rule-4 negatives caught; world_4 max timing in first measure4 run |
 | WI-4.4 measure4 | designer | outside repo | X17 | DONE run/measure/measure4.py (smoke 90 plans checked, max 0.072 s); full baseline run after WI-4.1 |
 | H1s4 port H1s3 + stage-4 rules | designer | s4-h1 from f7efde5 | X17 | KEEP 1131757 vs s4-baseline (5 seeds, 40/40 load-eligible): std 208.93M->102.54M (-50.9%), shared 308.60M->124.02M (-59.8%), stag 292.42M->114.45M (-60.9%), interrupted 330.21M->151.12M (-54.2%); 0 viol.; max plan 0.711 s; merged 5e275a1 (planner == 1131757, lead-checked) |
-| H2s4 bounded joint choice (singles + sets) under slot budget | designer | worktree run/wt-s4-h2 from 1131757 | X17 | 46040d2 (215 OK); builder overlay at largest std: 0.53 s, loss 543.0M vs H1s4 467.2M (one quarter, not a verdict); H2s4b e8a8d91 on s4-h2b (from f31a9dc; 252 OK; matched timing 0.253/0.183 s vs H3s4 0.176/0.220 s); co-lead measuring vs f31a9dc |
+| H2s4 bounded joint choice (singles + sets) under slot budget | designer | worktree run/wt-s4-h2 from 1131757 | X17 | 46040d2 (215 OK); builder overlay at largest std: 0.53 s, loss 543.0M vs H1s4 467.2M (one quarter, not a verdict); H2s4b e8a8d91 on s4-h2b (from f31a9dc; 252 OK; matched timing 0.253/0.183 s vs H3s4 0.176/0.220 s); DROP e8a8d91: every candidate /plans timed out at 30 s (8/8 runs, load 3.2-5.7; hang); miss 1; designer diagnosing |
 | WI-4.7 POST /plans service-side perf (X15) | builder | worktree run/wt-s4-perf from 81e805d; store/history/api | X15 | profiled: service side 0.01-0.05 s; planner 0.27-0.73 s at largest (load 5-6). No s4-perf commit. D26: identity memo (patch run/s4-perf-planner-state-memo.patch, 0.76->0.60 s, 0 diffs/270 calls) on main after H1s4 KEEP; H3s4 cap/prune (builder) |
 | H3s4 shared closing-set searches by state, newest first, pair-local prune (no cap) | builder | s4-h3 | X17, X15 | KEEP cca2255 vs H1s4 (5 seeds, 20/20 load-eligible): std 102.54M->98.35M (-4.08%), shared 124.02M->117.71M (-5.09%), stag 114.45M->109.88M (-3.99%), int 151.12M->144.98M (-4.06%); 0 viol.; max plan 0.738 s; merged 8afb2dc (planner == cca2255, lead-checked; 251 OK) |
 | H4s4 price candidates by chance the upgrade takes effect (recent unconfirmed plans, team) | builder | s4-h4 from f31a9dc; planner.py + Store.planner_view | X17 | building (evidence: 20.2 % std / 29.1 % int planned upgrades don't take effect; loss ~ slots^-1.1) |
@@ -33,8 +33,8 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 
 ## Open requests
 - builder: build H4s4 (deterministic, fixed constants, rule 4 unchanged, <=0.3 s), post sha
-- designer: idle until H2s4b verdict
-- co-lead: H2s4b e8a8d91 vs f31a9dc (screen, then 5 seeds)
+- designer: diagnose H2s4b hang (in-process, first day/view > 1 s); fixed version possible as s4-h2c after H4s4
+- co-lead: next H4s4 (builder) vs f31a9dc when sha arrives
 - verifier: X5-X7, X12 covered (timeline 26/26 + oracle); X18 static 6/6 (Docker build + dashboard in gate); probe_s4_accepted (X16/X11) 9/9 PASS on 81e805d
 - auditor: coverage done (X19 retry contract added)
 
