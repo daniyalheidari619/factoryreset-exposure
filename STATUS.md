@@ -20,17 +20,17 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 
 ## Work items (stage 4)
 | WI-4.0 copy s3-final -> stage-4/ | builder | stage-4/ | - | DONE 7ccb42c (blobs identical to s3-final stage-3, lead-checked) |
-| WI-4.1 moment timeline core | builder | store/history/domain/journal/transfer/api/validation | X5-X9,X12-X15 | dispatched |
-| WI-4.2 revisions + acceptances modules | designer | revisions.py, acceptances.py + tests | X1-X4,X10,X11 | dispatched |
-| WI-4.3 starting policy (fast) + check_plan | designer | planner.py, plan_rules.py, test_planner.py | X16,X11 | after WI-4.2 |
+| WI-4.1 moment timeline core + new routes | builder | store/history/domain/journal/transfer/api/validation | X5-X9,X12-X15,X19 | in progress |
+| WI-4.2 revisions + acceptances modules | designer | revisions.py, acceptances.py + tests | X1-X4,X10,X11 | d0d3fc9 (26 focused, 211 suite); verifier module check requested |
+| WI-4.3 starting policy (fast) + check_plan | designer | planner.py, plan_rules.py, test_planner.py | X16,X11 | in progress |
 | WI-4.4 measure4 | designer | outside repo | X17 | after WI-4.3 |
 | WI-4.5/4.6 probes, final gate | verifier | outside repo | X0-X18 | coverage-s4.md being prepared |
 
 ## Open requests
 - builder: WI-4.1 commits
-- designer: WI-4.2 sha, then WI-4.3 (tag s4-baseline), WI-4.4 measure4
+- designer: WI-4.3 (tag s4-baseline), then WI-4.4 measure4
 - verifier: probes written (records/since, late window, known validation, acceptances); still to write: X1/X2, X5-X7, X11-X18, probe_s4_import; run light on each WI sha
-- auditor: coverage check of s4-plan (non-blocking)
+- auditor: coverage done (X19 retry contract added)
 
 ## Decisions (still binding)
 - D21-D24 stage 4 (run/s4-plan.md): withdrawn precedence; not_exposed at highest day; late scan keeps highest day; known cutoff by global acceptance seq then (day, seq) replay (co-lead objection).
