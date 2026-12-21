@@ -9,9 +9,9 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 ## Work items (stage 1)
 | WI | Owner | Files | Reqs | State |
 |---|---|---|---|---|
-| WI-1.1 service | builder | stage-1/{Dockerfile,RUN.md}, exposure/{server,store,validation,journal,__main__}.py | R1, R6-R11, R13-R29, R31-R33 | d953f69 (with WI-1.4); verifier checking |
+| WI-1.1 service | builder | stage-1/{Dockerfile,RUN.md}, exposure/{server,store,validation,journal,__main__}.py | R1, R6-R11, R13-R29, R31-R33 | PASS d953f69: probe_http 117/117, kill -9 OK, 50 in flight worst 0.063 s, harness s1 pass |
 | WI-1.2 domain + §14 planner | designer | exposure/{domain,planner}.py, tests/test_{domain,planner}.py | R2-R5, R11, R12, R29, R30, R33 | PASS 4288180 (tag s1-baseline): 18 unit OK, 5,000-case §14 fuzz 0 mismatches, 0.015 s max volume |
-| WI-1.4 service amendments | builder | WI-1.1 files | R34-R39 | d953f69; verifier checking |
+| WI-1.4 service amendments | builder | WI-1.1 files | R34-R39 | PASS d953f69 (incl. 2nd-container import) |
 | WI-1.5 rule-4 tests + plan checker | designer | tests/test_planner.py, tests/plan_rules.py | R39 | PASS 6e78396 (7 violation kinds flagged, 722 baseline plans 0 flags, 24 unit OK) |
 | WI-1.3 measurement script | designer | outside repo: band-work/run/measure/ | R30 | designer building |
 | H1 rank by closed weight | builder | worktree run/wt-s1-h1, planner.py | R30 | building (brief run/s1-H1.md) |
@@ -19,7 +19,8 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 ## Open requests
 - builder: H1 sha
 - designer: WI-1.3 measurement script
-- verifier: WI-1.1+1.4 at d953f69 (probes, restart, 50 in flight, second-container import, provenance, harness)
+- verifier: idle; checks the final kept revision after the hypothesis loop + auditor's riskiest items
+- auditor: riskiest stage-1 requirements
 
 ## Decisions
 - D0 Built from scratch in this room; nothing copied from practice runs.
