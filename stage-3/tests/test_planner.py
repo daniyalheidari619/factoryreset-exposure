@@ -1,5 +1,7 @@
 """The stage-3 starting policy (spec "A starting policy") and the slot-counting plan checker."""
 
+import hashlib
+import json
 import random
 import time
 import unittest
@@ -220,6 +222,63 @@ class FuzzTests(unittest.TestCase):
             got = plan_upgrades(day, slots, view)
             self.assertEqual(got, plan_upgrades(day, slots, view))
             self.assertEqual(check_plan(day, slots, view, got), [], (case, view, got))
+
+    def test_randomized_outputs_match_s3_baseline_golden(self):
+        """Pin exact plans captured from ebdd379 over seeded randomized views."""
+        rng = random.Random(20351221)
+        rows = []
+        for _ in range(64):
+            view = self.view(rng)
+            day, slots = rng.randrange(14), rng.randint(0, 6)
+            rows.append({
+                "day": day,
+                "slots": slots,
+                "plan": plan_upgrades(day, slots, view),
+            })
+        encoded = json.dumps(rows, sort_keys=True, separators=(",", ":")).encode()
+        self.assertEqual(
+            hashlib.sha256(encoded).hexdigest(),
+            "643222a4bbe1c76946c4822cea8d6e0eb731f83b62ebd8b196bbc871969045df",
+        )
+
+    def test_dependency_randomized_outputs_match_s3_baseline_golden(self):
+        """Pin baseline plans when random release requirements form components."""
+        rng = random.Random(20351222)
+        rows = []
+        for _ in range(64):
+            view = self.view(rng)
+            requirements = {}
+            for (ecosystem, package), releases in view["releases"].items():
+                alternatives = [
+                    name for name in view["releases"]
+                    if name[0] == ecosystem and name != (ecosystem, package)
+                ]
+                if not alternatives:
+                    continue
+                for version, _text in releases:
+                    if rng.random() >= 0.18:
+                        continue
+                    target = rng.choice(alternatives)
+                    point = rng.choice([key for key, _text in view["releases"][target]])
+                    version_range = (None, point) if rng.random() < 0.5 else (point, None)
+                    requirements[(ecosystem, package, version)] = (
+                        (target[1], version_range),
+                    )
+            view["requires_of"] = (
+                lambda package, version, edges=requirements:
+                edges.get((*package, version), ())
+            )
+            day, slots = rng.randrange(14), rng.randint(0, 6)
+            rows.append({
+                "day": day,
+                "slots": slots,
+                "plan": plan_upgrades(day, slots, view),
+            })
+        encoded = json.dumps(rows, sort_keys=True, separators=(",", ":")).encode()
+        self.assertEqual(
+            hashlib.sha256(encoded).hexdigest(),
+            "eae109a39eccc1d44b4bdc023b1fc312388ee2e8c3c9905f5f4b929d42e870de",
+        )
 
 
 class CheckPlanTests(unittest.TestCase):

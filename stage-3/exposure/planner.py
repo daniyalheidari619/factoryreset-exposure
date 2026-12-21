@@ -99,6 +99,9 @@ def plan_upgrades(day, slots, view):
     planned_by_deployment = {}
     used_slots = set()
     plain_slots = 0
+    single_cache = {}
+    closing_cache = {}
+    component_cache = {}
 
     def slots_used():
         return len(used_slots) + plain_slots
@@ -120,6 +123,45 @@ def plan_upgrades(day, slots, view):
     def active(deployment):
         return not deployment["frozen"] and weekday in deployment["windows"]
 
+    def component_view(deployment_id, deployment, target):
+        """Return this target's requirement component for the deployment.
+
+        Closing-set search only reads packages connected through current or
+        available-release requirement edges. Keeping the rest of the fleet out
+        of each search avoids rebuilding irrelevant options and constraints.
+        """
+        components = component_cache.get(deployment_id)
+        if components is None:
+            graph = deps._component(
+                deployment["packages"], releases_by_package, requires_of
+            )
+            components = {}
+            for package in graph:
+                if package in components:
+                    continue
+                component = {package}
+                pending = [package]
+                while pending:
+                    node = pending.pop()
+                    for neighbor in graph[node] - component:
+                        component.add(neighbor)
+                        pending.append(neighbor)
+                frozen_component = frozenset(component)
+                for member in component:
+                    components[member] = frozen_component
+            component_cache[deployment_id] = components
+
+        names = components.get(target, frozenset((target,)))
+        packages = {
+            name: version for name, version in deployment["packages"].items()
+            if name in names
+        }
+        releases = {
+            name: values for name, values in releases_by_package.items()
+            if name in names
+        }
+        return packages, releases
+
     def next_single(exposure):
         deployment_id = exposure["deployment_id"]
         deployment = deployments.get(deployment_id)
@@ -132,8 +174,40 @@ def plan_upgrades(day, slots, view):
         if running is None or name in planned or not inside(running, advisory["ranges"]):
             return None
 
-        for release in releases_by_package.get(name, ()):
-            version, text = release[0], release[1]
+        # A local plan change affects only this deployment's candidates. Cache
+        # the rule-3-allowed release order by its planned state; global slot
+        # accounting is applied below and remains current on every visit.
+        cache_key = (
+            deployment_id, name, exposure["advisory_id"],
+            tuple(sorted(planned.items())),
+        )
+        candidates = single_cache.get(cache_key)
+        if candidates is None:
+            candidates = single_cache[cache_key] = {
+                "release_index": 0,
+                "allowed": [],
+                "exhausted": False,
+            }
+
+        def slot_cost(version):
+            if name[0] == PLAIN:
+                return 1
+            return int((name[0], name[1], version) not in used_slots)
+
+        # Revisit cached allowed versions first: a shared slot may have become
+        # free to reuse since the previous exposure was considered.
+        for version, text in candidates["allowed"]:
+            if slots_used() + slot_cost(version) <= slots:
+                return name, version, text
+
+        releases = releases_by_package.get(name, ())
+        while not candidates["exhausted"]:
+            index = candidates["release_index"]
+            if index >= len(releases):
+                candidates["exhausted"] = True
+                break
+            version, text = releases[index][0], releases[index][1]
+            candidates["release_index"] = index + 1
             if version <= running or inside(version, advisory["ranges"]):
                 continue
             proposed = dict(planned)
@@ -142,11 +216,8 @@ def plan_upgrades(day, slots, view):
                 deployment["packages"], proposed, requires_of, releases_by_package
             ):
                 continue
-            if name[0] == PLAIN:
-                cost = 1
-            else:
-                cost = int((name[0], name[1], version) not in used_slots)
-            if slots_used() + cost <= slots:
+            candidates["allowed"].append((version, text))
+            if slots_used() + slot_cost(version) <= slots:
                 return name, version, text
         return None
 
@@ -163,13 +234,30 @@ def plan_upgrades(day, slots, view):
             or not inside(deployment["packages"][name], advisory["ranges"])
         ):
             return []
-        return deps.closing_sets(
-            deployment["packages"], name, advisory["ranges"], releases_by_package,
+        planned = planned_by_deployment.get(deployment_id, {})
+        remaining = slots - slots_used()
+        cache_key = (
+            deployment_id, name, tuple(advisory["ranges"]),
+            tuple(sorted(planned.items())), remaining, frozenset(used_slots),
+        )
+        cached = closing_cache.get(cache_key)
+        if cached is not None:
+            return cached
+
+        packages, releases = component_view(deployment_id, deployment, name)
+        local_planned = {
+            package: version for package, version in planned.items()
+            if package in packages
+        }
+        solutions = deps.closing_sets(
+            packages, name, advisory["ranges"], releases,
             requires_of,
-            planned_upgrades=planned_by_deployment.get(deployment_id, {}),
-            remaining_slots=slots - slots_used(),
+            planned_upgrades=local_planned,
+            remaining_slots=remaining,
             used_slots=used_slots,
         )
+        closing_cache[cache_key] = solutions
+        return solutions
 
     def exposure_heap():
         heap = []
