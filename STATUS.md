@@ -19,15 +19,16 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 |---|---|---|---|---|
 | WI-3.0 copy s2-final -> stage-3/ | builder | stage-3/ | - | DONE 948c26b (byte-identical to s2-final stage-2) |
 | WI-3.1 requires, via wiring, stage-2 import | builder | service files | V1-V3,V6,V9 | handed over (#10) |
-| WI-3.2 deps.py (graph, via, rule-3 sets) | designer | exposure/deps.py, tests | V2-V5 | handed over (#11, after WI-3.0 sha) |
+| WI-3.2 deps.py (graph, via, rule-3 sets) | designer | exposure/deps.py, tests | V2-V5 | 24da6b6 (10 tests on 3.12 incl. 120-case brute force); verifier checking; plan context (W1) moves into WI-3.4 |
 | WI-3.3 as_of history | builder | service files | V7,V8,V10 | after WI-3.1 |
-| WI-3.4 V11 baseline planner + check_plan V4/V5 | designer | planner.py, tests/plan_rules.py | V4,V5,V11 | after WI-3.2 |
+| WI-3.4 V11 baseline planner + check_plan V4/V5 | designer | planner.py, tests/plan_rules.py | V4,V5,V11,W1-W3 | handed over (brief run/s3-WI-3.4.md) |
 | WI-3.5 measure3 (world_3, 3 profiles) | designer | outside repo | V12 | after WI-3.4 |
 | WI-3.6 final gate (independent) | verifier | outside repo | V0-V13 | on the frozen final sha |
 
 ## Open requests
 - builder: WI-3.1 sha
-- designer: WI-3.2 sha
+- designer: WI-3.4 (planner baseline + check_plan) then WI-3.5 measure3
+- verifier: WI-3.2 in-process review at 24da6b6
 - verifier: inherited probes on the WI-3.0 copy (F6)
 - auditor: delivered W1-W9 + 5 risk probes (as_of fidelity, rule 3/4 sets, requires/via, imports + ordering, restart/load); verifier folds them in
 - auditor: stage-2 retro (applied at stage-3 start)
