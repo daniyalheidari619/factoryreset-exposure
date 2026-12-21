@@ -22,13 +22,13 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-2.4 T17 baseline planner + check_plan slots | builder | planner.py, tests/plan_rules.py | T12,T17,T22,T25 | 0a541f7 = tag s2-baseline; light PASS (102 unit, versions 162/162, lifecycle 37/37, R1-R39 117/117, closeout, gaps 23/23); in-process PASS 22/22 (T17 = reference on 400 views, T25 controls, T22) |
 | WI-2.6 byte-exact stage-1 replay | builder | transfer.py (+tests) | T15/D12 | eae5776 (byte-exact replay vs real s1-final bytes, 14 requests; 111 unit OK) + edc20da (T22/T23/T25 tests); light PASS at eae5776 (111 unit, all light probes, import 20/20 byte-exact on fixture); fresh s1-final export at final gate |
 | WI-2.5 measure world_2 | designer | outside repo run/measure | T18 | DONE run/measure/measure2.py (baseline screen after s2-baseline tag) |
-| H1s2 port stage-1 kept planner + slot sharing | designer | worktree run/wt-s2-h1, planner.py | T18 | a90c784 (branch s2-h1, parent s2-baseline; 103 unit OK); queued for co-lead |
+| H1s2 port stage-1 kept planner + slot sharing | designer | worktree run/wt-s2-h1, planner.py | T18 | a90c784: screen PASS (default -42.8%, largest -59.0%, 0 failures); full 5-seed run in progress |
 | H2s2 slot-level greedy | builder | worktree run/wt-s2-h2 from s2-baseline | T18 | 148313d (branch s2-h2, parent s2-baseline; 104 unit OK); queued after H1s2 |
-| H3s2 freeze-aware urgency | designer | worktree run/wt-s2-h3 | T18 | building (brief run/s2-H3.md) |
+| H3s2 freeze-aware urgency | designer | worktree run/wt-s2-h3 | T18 | 5730e0c (branch s2-h3 on a90c784; seam store.py:302-305; 105 unit OK); queued after H2s2 |
 
 ## Open requests
 - builder: WI-2.4 sha (tag s2-baseline)
-- designer: H3s2 sha (baseline screen done: run/measure/artifacts/world2-baseline-screen.json, 0 failures)
+- designer: idle until verdicts; rebases H3s2 onto the best-kept sha I name
 - co-lead: H1s2 a90c784 then H2s2 148313d, each screened vs s2-baseline (seeds 1,2) after designer's baseline screen
 - builder: review designer's route seam 7376281
 - verifier: T20-T25 probes + coverage-s2.md update; final stage-2 gate on the final main (after WI-2.6 + hypothesis loop) on the WI-2.4 sha (plans, stage-1 import, R1-R39, kill -9, xfer, refusal replay, load, network none, harness)
