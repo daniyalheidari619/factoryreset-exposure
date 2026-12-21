@@ -254,10 +254,7 @@ class Service:
 
     def _change_request(self, route, args, url, headers, raw):
         caller = self._authenticate(route, headers)
-        try:
-            target = self._path_target(route, args, caller)
-        except Refused as refused:
-            return self._keyed_refusal(refused, caller, url, headers, raw)
+        target = self._path_target(route, args, caller)
         key = validation.idempotency_key(headers.get("Idempotency-Key"))
         parsed = validation.parse_json(raw)
         body = route.parse(parsed, target) if route.name == "amendment" else route.parse(parsed)
@@ -276,30 +273,6 @@ class Service:
             entry = entry or {"op": "none"}
         entry["done"] = {"caller": caller, "key": key, "path": url.path, "body": canonical,
                          "status": status, "response": response}
-        self.journal.append(entry)
-        self.store.apply(entry)
-        return status, response
-
-    def _keyed_refusal(self, refused, caller, url, headers, raw):
-        """A refusal for an unknown path id, kept for its Idempotency-Key like any other answer
-        (§12): the same request repeated gets it again, whatever has happened since. Without a
-        usable key and body there is nothing to keep, and the refusal is just answered."""
-        try:
-            key = validation.idempotency_key(headers.get("Idempotency-Key"))
-            canonical = json.dumps(validation.parse_json(raw), sort_keys=True,
-                                   separators=(",", ":"))
-        except validation.Invalid:
-            raise refused from None
-        done = self.store.keys.get((caller, key))
-        if done is not None:
-            if done["path"] == url.path and done["body"] == canonical:
-                return done["status"], done["response"]
-            raise Refused(409, "idempotency_key_reuse",
-                          "this Idempotency-Key was used for another request")
-        status, response = _error(refused.status, refused.code, refused.message)
-        entry = {"op": "none", "done": {"caller": caller, "key": key, "path": url.path,
-                                        "body": canonical, "status": status,
-                                        "response": response}}
         self.journal.append(entry)
         self.store.apply(entry)
         return status, response

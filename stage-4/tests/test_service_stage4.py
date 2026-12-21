@@ -402,20 +402,23 @@ class RetryTests(Stage4):
             self.restart()
             self.assertEqual(self.send(self.node, path, token, body, "key-" + name), first, name)
 
-    def test_a_stored_refusal_is_replayed_even_when_the_world_has_changed(self):
-        # a withdrawal and an amendment of an advisory that is published later
+    def test_a_refusal_for_an_unknown_path_id_is_decided_before_the_key_and_not_stored(self):
+        # §4: the ids in the path are checked before a repeated key (§12), so the key is free
         for path, body in (("/advisories/A9/withdrawal", {"day": 5}),
                            ("/advisories/A9/amendments", {"day": 5, "severity": 3})):
-            first = self.send(self.node, path, FEED, body, "k-" + path)
-            self.assertEqual(first[0], 404)
-        self.ok(self.node.post("/advisories", FEED, {**A1, "advisory_id": "A9", "day": 5}), 201)
-        self.scan(7, SAFE)
-        for path, body in (("/advisories/A9/withdrawal", {"day": 5}),
-                           ("/advisories/A9/amendments", {"day": 5, "severity": 3})):
-            again = self.send(self.node, path, FEED, body, "k-" + path)
-            self.assertEqual(again[0], 404, path)
-            self.restart()
             self.assertEqual(self.send(self.node, path, FEED, body, "k-" + path)[0], 404)
+        self.ok(self.node.post("/advisories", FEED, {**A1, "advisory_id": "A9", "day": 5}), 201)
+        self.assertEqual(self.send(self.node, "/advisories/A9/amendments", FEED,
+                                   {"day": 5, "severity": 3}, "k-/advisories/A9/amendments")[0], 200)
+
+    def test_a_scan_of_an_unknown_deployment_does_not_keep_its_key(self):
+        body = {"day": 7, "packages": []}
+        self.assertEqual(self.send(self.node, "/deployments/zz/scans", SCANNER, body, "unstored")[0],
+                         404)
+        self.assertEqual(self.send(self.node, "/deployments/d1/scans", SCANNER, body, "unstored")[0],
+                         200)
+
+    def test_a_refusal_after_the_key_step_is_stored_and_replays(self):
         # an acceptance refused for lack of an exposure, repeated once there is one
         body = {"deployment_id": "d3", "advisory_id": "A1", "until": 30, "day": 7}
         first = self.send(self.node, "/acceptances", "tok-t1", body, "acc-refused")
@@ -440,8 +443,6 @@ class RetryTests(Stage4):
                                {"day": body["day"], "severity": 1})}[name]
             self.assertIn(b"idempotency_key_reuse", self.send(
                 self.node, other, other_token, other_body, "reuse-" + name)[1], name)
-        self.assertIn(b"idempotency_key_reuse", self.send(          # a refusal's key, too
-            self.node, "/advisories/A9/withdrawal", FEED, {"day": 5}, "reuse-withdrawal")[1])
 
     def test_a_repeat_is_recognised_before_stale_time_and_before_withdrawn(self):
         first = self.send(self.node, "/advisories/A1/withdrawal", FEED, {"day": 3}, "w1")
