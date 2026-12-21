@@ -47,7 +47,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 - D26 Plan time is planner-bound (H1s4 up to 0.73 s at largest standard, in-process, load 5-6): apply builder's identity-preserving closing-set state memo after the H1s4 verdict (not a hypothesis: 0 plan diffs); deterministic cap/prune is H3s4 (changes plans, measured).
 - D25/D25a Planner budget unit test is an internal margin (spec limit 1 s is checked per request in the gate): best of 3 < 0.5 s at the same volume (0.3 s flaked at 0.301/0.411 s under load).
 - D21-D24 stage 4 (run/s4-plan.md): withdrawn precedence; not_exposed at highest day; late scan keeps highest day; known cutoff by acceptance seq (co-lead objection).
-- Retro G1-G5 (run/s3-retro.md) applied from stage 4: all five adopted (G2 not applied retroactively to stage 3: its gate already passed on a frozen sha).
+- Retro G1-G5 applied from stage 4 (G2 not retroactive).
 - D20a Load comes from another project's video render (not ours, not stopped), so < 4 may never occur: timing runs start at 1-min load <= 8 (= cores), recorded per run; a >1 s request during recorded load > 8 is re-run once at <= 8 (final); >1 s at <= 8 is FAIL.
 - D0 Built in this room; D1 Py 3.12 stdlib + one lock; D2 fsynced journal; D4 HMAC export; D5 key at body step; D15-D20 stage 3 (closed, see git history).
 - D8 Plans judged by tests/plan_rules.check_plan (rule 3/4), never by equality with a starting policy.
