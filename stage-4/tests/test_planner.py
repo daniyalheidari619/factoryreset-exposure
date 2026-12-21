@@ -241,8 +241,8 @@ class FuzzTests(unittest.TestCase):
             "88a5abb512bdf06f7913e554d33eefb86eb9a7fa20583565660efcdfb1fa3299",
         )
 
-    def test_dependency_randomized_outputs_match_h1s4_golden(self):
-        """Pin plans when random release requirements form components."""
+    def test_dependency_randomized_outputs_match_h3s4_golden(self):
+        """Pin plans when random release requirements form components (closing sets, newest first)."""
         rng = random.Random(20351222)
         rows = []
         for _ in range(64):
@@ -277,7 +277,7 @@ class FuzzTests(unittest.TestCase):
         encoded = json.dumps(rows, sort_keys=True, separators=(",", ":")).encode()
         self.assertEqual(
             hashlib.sha256(encoded).hexdigest(),
-            "37cb082f6240f8a9525290fddf6c1ace5cc8f9d697c4415af2e886355c7cda56",
+            "42e59b23ba08a307cf2f2c8f6a97a58d8fa5a51d553917867785ff99c31cb66f",
         )
 
 
@@ -544,7 +544,7 @@ class RuleAwareWalkTests(unittest.TestCase):
             0, 1, view, [up("d1", "heron", "unrelated", "2.0")]
         ), [])
 
-    def test_equal_size_and_slot_sets_choose_the_lexically_oldest_version(self):
+    def test_equal_size_and_slot_sets_choose_the_newest_release(self):
         packages = {
             ("heron", "api"): "1.0",
             ("heron", "libz"): "1.0",
@@ -567,9 +567,9 @@ class RuleAwareWalkTests(unittest.TestCase):
         )
 
         plan = plan_upgrades(0, 2, view)
-        self.assertEqual(plan, [
+        self.assertEqual(plan, [               # libz 2.0 and 3.0 close the same: the newest
             up("d1", "heron", "api", "2.0"),
-            up("d1", "heron", "libz", "2.0"),
+            up("d1", "heron", "libz", "3.0"),
         ])
         self.assertEqual(check_plan(0, 2, view, plan), [])
 
@@ -704,6 +704,159 @@ class StageFourPolicyTests(unittest.TestCase):
         view["plan_moment"] = (0, 2)
         self.assertEqual(plan_upgrades(0, 1, view), [])
         self.assertEqual(check_plan(0, 1, view, []), [])
+
+
+def with_requires(view, table):
+    """Give a view release requirements: {(ecosystem, package, text): [(required, low, high)]}."""
+    rules = {}
+    for (ecosystem, package, text), required in table.items():
+        rules[((ecosystem, package), key(ecosystem, text))] = [
+            (name, (None if low is None else key(ecosystem, low),
+                    None if high is None else key(ecosystem, high)))
+            for name, low, high in required]
+    view["requires_of"] = lambda package, release: rules.get((package, release), ())
+    return view
+
+
+def app_fleet(deployments=("d1",), app_releases=("1.0", "2.0"), libz_releases=("1.0", "2.0"),
+              table=None, severity=50, criticality=1):
+    """Heron `app` 1.0 with an advisory fixed in 2.0, on libz 1.0 (which app may require)."""
+    view = make_view(
+        {d: (criticality, [0], False, {("heron", "app"): "1.0", ("heron", "libz"): "1.0"})
+         for d in deployments},
+        {("heron", "app"): list(app_releases), ("heron", "libz"): list(libz_releases)},
+        {"A": ("heron", "app", [(None, "2.0")], severity, None)},
+        [(d, "A", 99) for d in deployments])
+    return with_requires(view, table or {})
+
+
+class RequirementAwareTests(unittest.TestCase):
+    NEEDS_NEW_LIBZ = {("heron", "app", "2.0"): [("libz", "2.0", None)]}
+
+    def test_a_release_that_keeps_requirements_true_is_taken_over_one_that_breaks_them(self):
+        view = app_fleet(app_releases=("1.0", "2.0", "3.0"),
+                         table={("heron", "app", "2.0"): [("libz", "2.0", None)],
+                                ("heron", "app", "3.0"): [("libz", None, "2.0")]})
+        plan = plan_upgrades(0, 1, view)
+        self.assertEqual(plan, [up("d1", "heron", "app", "3.0")])
+        self.assertEqual(check_plan(0, 1, view, plan), [])
+
+    def test_a_closing_set_is_taken_when_no_single_upgrade_closes(self):
+        view = app_fleet(table=self.NEEDS_NEW_LIBZ)
+        plan = plan_upgrades(0, 2, view)
+        self.assertEqual(plan, [up("d1", "heron", "app", "2.0"), up("d1", "heron", "libz", "2.0")])
+        self.assertEqual(check_plan(0, 2, view, plan), [])
+        self.assertEqual(plan_upgrades(0, 1, view), [])        # no set fits one slot
+        self.assertEqual(check_plan(0, 1, view, []), [])
+
+    def test_a_requirement_on_an_upgraded_package_pulls_its_requirer_along(self):
+        view = make_view(
+            {"d1": (1, [0], False, {("heron", "client"): "1.0", ("heron", "libz"): "1.0"})},
+            {("heron", "client"): ["1.0", "2.0"], ("heron", "libz"): ["1.0", "2.0"]},
+            {"L": ("heron", "libz", [(None, "2.0")], 50, None)},
+            [("d1", "L", 99)])
+        with_requires(view, {("heron", "client", "1.0"): [("libz", None, "2.0")],
+                             ("heron", "client", "2.0"): [("libz", "2.0", None)]})
+        plan = plan_upgrades(0, 2, view)
+        self.assertEqual(plan, [up("d1", "heron", "client", "2.0"), up("d1", "heron", "libz", "2.0")])
+        self.assertEqual(check_plan(0, 2, view, plan), [])
+        self.assertEqual(plan_upgrades(0, 1, view), [])
+
+    def test_deployments_needing_the_same_set_share_its_slots(self):
+        view = app_fleet(deployments=("d1", "d2", "d3"), table=self.NEEDS_NEW_LIBZ)
+        plan = plan_upgrades(0, 2, view)
+        self.assertEqual(sorted((u["deployment_id"], u["package"]) for u in plan),
+                         [(d, p) for d in ("d1", "d2", "d3") for p in ("app", "libz")])
+        self.assertEqual(slots_taken([("heron", u["package"], key("heron", u["version"]))
+                                      for u in plan]), 2)
+        self.assertEqual(check_plan(0, 2, view, plan), [])
+
+    def test_deployments_in_the_same_state_share_one_search_and_get_the_same_set(self):
+        from unittest import mock
+        from exposure import planner
+        view = app_fleet(deployments=tuple(f"d{i:02}" for i in range(12)),
+                         table=self.NEEDS_NEW_LIBZ)
+        real = planner._Choice.solutions
+        with mock.patch.object(planner._Choice, "solutions", autospec=True,
+                               side_effect=real) as searched:
+            plan = plan_upgrades(0, 2, view)
+        self.assertLessEqual(searched.call_count, 2)           # not one search per deployment
+        self.assertEqual(sorted({(u["package"], u["version"]) for u in plan}),
+                         [("app", "2.0"), ("libz", "2.0")])
+        self.assertEqual(len(plan), 24)
+        self.assertEqual(check_plan(0, 2, view, plan), [])
+
+    def test_a_set_competes_with_a_single_by_weight_per_slot(self):
+        view = app_fleet(table=self.NEEDS_NEW_LIBZ, severity=100, criticality=5)   # worth 500
+        view["deployments"]["d2"] = {"criticality": 1, "windows": {0}, "frozen": False,
+                                     "packages": {("plain", "p"): key("plain", "1.0.0")}}
+        view["releases"][("plain", "p")] = [(key("plain", "1.0.0"), "1.0.0"),
+                                            (key("plain", "2.0.0"), "2.0.0")]
+        view["advisories"]["P"] = {"ecosystem": "plain", "package": "p", "severity": 100,
+                                   "exploited_day": None, "likelihood": 100, "published_day": 0,
+                                   "ranges": [(None, key("plain", "2.0.0"))]}
+        view["exposures"].append({"deployment_id": "d2", "advisory_id": "P", "fix_by": 99})
+        # 100 for one slot is worth less than 500 for two slots (250 each): the set goes first.
+        self.assertEqual(plan_upgrades(0, 3, view)[:2], [up("d1", "heron", "app", "2.0"),
+                                                         up("d1", "heron", "libz", "2.0")])
+        view["deployments"]["d2"]["criticality"] = 4                          # now 400 for one slot
+        got = plan_upgrades(0, 2, view)
+        self.assertEqual(got, [up("d2", "plain", "p", "2.0.0")])              # the set no longer fits
+        self.assertEqual(check_plan(0, 2, view, got), [])
+
+
+class RequirementFuzzTests(unittest.TestCase):
+    """Random fleets whose releases require each other: every plan is allowed and rule 4 holds."""
+    TEXTS = {"plain": ["1.0.0", "1.1.0", "1.2.0", "2.0.0"], "heron": ["1.0", "1.5", "2.0", "2.1"],
+             "wren": ["1.0.0", "1.1.0", "2.0.0", "2.1.0"]}
+
+    def view(self, rng):
+        names = [(eco, f"p{i}") for eco in self.TEXTS for i in range(rng.randint(2, 4))]
+        releases = {name: rng.sample(self.TEXTS[name[0]], rng.randint(2, 4)) for name in names}
+        table = {}
+        for index, name in enumerate(names):
+            peers = [other for other in names[:index] if other[0] == name[0]]
+            for text in releases[name]:
+                if peers and rng.random() < .6:
+                    required = []
+                    for other in rng.sample(peers, rng.randint(1, min(2, len(peers)))):
+                        ordered = sorted(releases[other], key=lambda t: key(name[0], t))
+                        low, high = rng.choice([None, *ordered]), rng.choice([None, *ordered])
+                        if low is not None and high is not None \
+                                and key(name[0], low) >= key(name[0], high):
+                            low = None
+                        required.append((other[1], low, high))
+                    table[(name[0], name[1], text)] = required
+        deployments = {}
+        for number in range(rng.randint(2, 5)):
+            running = {name: rng.choice(releases[name]) for name in names if rng.random() < .8}
+            deployments[f"d{number}"] = (rng.randint(1, 5), rng.sample(range(7), rng.randint(2, 7)),
+                                         rng.random() < .1, running)
+        advisories, exposures = {}, []
+        for number in range(rng.randint(1, 6)):
+            name = rng.choice(names)
+            ordered = sorted(releases[name], key=lambda t: key(name[0], t))
+            low, high = rng.choice([None, *ordered]), rng.choice([None, *ordered])
+            if low is not None and high is not None and key(name[0], low) >= key(name[0], high):
+                low = None
+            advisories[f"A{number}"] = (name[0], name[1], [(low, high)], rng.randrange(101), None)
+        for dep, (_, _, _, running) in deployments.items():
+            for adv, (eco, package, ranges, *_rest) in advisories.items():
+                if (eco, package) in running and inside(
+                        key(eco, running[(eco, package)]),
+                        [(None if lo is None else key(eco, lo), None if hi is None else key(eco, hi))
+                         for lo, hi in ranges]):
+                    exposures.append((dep, adv, rng.randrange(12)))
+        return with_requires(make_view(deployments, releases, advisories, exposures), table)
+
+    def test_random_fleets_with_requirements_pass_the_checker(self):
+        rng = random.Random(41)
+        for case in range(300):
+            view = self.view(rng)
+            day, slots = rng.randrange(14), rng.randint(0, 6)
+            got = plan_upgrades(day, slots, view)
+            self.assertEqual(got, plan_upgrades(day, slots, view))
+            self.assertEqual(check_plan(day, slots, view, got), [], (case, got))
 
 
 class BudgetTests(unittest.TestCase):

@@ -1,4 +1,18 @@
-"""Stage 3 planner, hypothesis H1s3: the stage-2 slot greedy, made requirement-aware.
+"""Stage 4 planner, hypothesis H3s4: H1s4 with closing-set searches shared by state.
+
+H1s3/H1s4 searched the closing sets of every (deployment, package) pair on its own, trying
+versions in the order of what the deployment's own exposures gain. Deployments in a fleet run
+alike, so the same search came up again and again (in the worst plans of a largest quarter, 1,800
+searches for about 230 distinct states). A search now depends only on its state: the closing
+ranges and the versions the packages tied to the package run (or will, as planned). Its answer
+is kept for every deployment in that state, the newest releases tried first, up to SET_LIMIT
+sets; the deployment then picks the set that closes the most weight per new slot. A set is
+looked for just as exhaustively (rule 4), only no longer once per deployment, and the most a set
+of a deployment's pair can close is bounded by the pair's own component, not by the deployment.
+
+The rest is H1s4, below.
+
+H1s3: the stage-2 slot greedy, made requirement-aware.
 
 Stage 2's kept planner (H2s2 with H4s2's boost) is a greedy over slots. A slot is the unit of
 cost. For a wren, heron or crane package every release V is one slot candidate: it upgrades
@@ -392,12 +406,6 @@ class _Choice:
                         self.neighbours[required].add(node)
         self.initial = {node: frozenset(values) for node, values in domains.items()}
 
-    def signature(self):
-        """What the problem is, so that deployments running the same versions share an answer."""
-        return tuple(sorted(
-            (node, self.current[node], tuple(sorted(values)), node in self.planned)
-            for node, values in self.domains.items()))
-
     def connected(self, target):
         """Keep only the packages tied to `target` by requirements (the rest cannot matter)."""
         near, pending = {target}, [target]
@@ -579,6 +587,7 @@ class _Plan:
         self.known = {}              # name -> index spans inside any advisory range of it
         self.total = {}              # deployment id -> weight of its exposures on constrained pairs
         self.constrained = set()     # packages taking part in a requirement
+        self.related = {}            # package -> packages some release of either requires of the other
         self.reqs_cache = {}
 
         self.planned = {}            # deployment id -> {name: version key}
@@ -588,9 +597,9 @@ class _Plan:
         self.denied = set()          # (deployment, name, release index) rule 3 refused
         self.stamp = {}              # deployment id -> number of upgrades planned there
         self.dirty = set()
-        self.set_cache = {}
-        self.impossible = set()      # problems known to have no closing set
-        self.too_costly = {}         # (deployment, package) -> (stamp, a budget no set fits)
+        self.pools = {}              # (state, budget) -> the closing sets found
+        self.component_cache = {}    # (deployment, package) -> (stamp, tied packages, bound)
+        self.too_costly = {}         # state -> the largest budget no set fits
         self.requirement_memo = {}
         self.fit_memo = {}           # what _Choice learns about versions going together
 
@@ -633,7 +642,11 @@ class _Plan:
     def _note(self, name, requirements):
         if requirements:
             self.constrained.add(name)
-            self.constrained.update((name[0], required) for required, _ in requirements)
+            for required, _ in requirements:
+                target = (name[0], required)
+                self.constrained.add(target)
+                self.related.setdefault(name, set()).add(target)
+                self.related.setdefault(target, set()).add(name)
 
 
     def _gather(self, day):
@@ -895,8 +908,29 @@ class _Plan:
             return (dep_id, name) in self.live_plain
         return dep_id in self.shared[name].members
 
+    def _component(self, dep_id, name):
+        """The packages of a deployment tied to `name` by requirements, and the most a set
+        of upgrades of them can close: the weight of their exposures not yet planned."""
+        at = self.stamp.get(dep_id, 0)
+        found = self.component_cache.get((dep_id, name))
+        if found is None or found[0] != at:
+            packages = self.deployments[dep_id]["packages"]
+            planned = self.planned.get(dep_id, {})
+            near, pending = {name}, [name]
+            while pending:
+                for other in self.related.get(pending.pop(), ()):
+                    if other in packages and other not in near:
+                        near.add(other)
+                        pending.append(other)
+            nodes = tuple(sorted(near))
+            bound = sum(item[0] for node in nodes if node not in planned
+                        for item in self.pairs.get(node, {}).get(dep_id, ([],))[0])
+            found = self.component_cache[(dep_id, name)] = (at, nodes, bound)
+        return found[1], found[2]
+
     def _needing_sets(self, left):
-        """The (deployment, package) pairs no allowed single upgrade closes, heaviest first.
+        """The (deployment, package) pairs no allowed single upgrade closes, with the most
+        a set of upgrades could close, heaviest first.
 
         Only pairs with an exposure some release closes are listed; with no slot left, only
         those of a package that already has a slot.
@@ -912,56 +946,62 @@ class _Plan:
                 items, first = self.pairs[name][dep_id]
                 count = len(self._keys(name))
                 if any(_closable(first, count, spans) for _, spans, _ in items):
-                    found.append((-self.total[dep_id], dep_id, name))
+                    found.append((-self._component(dep_id, name)[1], dep_id, name))
         found.sort()
         return found
+
+    def _key(self, dep_id, name):
+        """What a search for the closing sets of a pair depends on: the closing ranges and
+        the versions the packages tied to it run (or will, as planned)."""
+        ranges = None
+        for _, _, advisory_id in self.pairs[name][dep_id][0]:
+            advisory_ranges = self.advisories[advisory_id]["ranges"]
+            ranges = advisory_ranges if ranges is None else _intersect(ranges, advisory_ranges)
+        packages = self.deployments[dep_id]["packages"]
+        planned = self.planned.get(dep_id, {})
+        return (name, frozenset(ranges),
+                tuple((node, packages[node], planned.get(node))
+                      for node in self._component(dep_id, name)[0]))
 
     def _sets(self, dep_id, name, left):
         """Closing sets of one deployment's pair, with the fewest upgrades, that fit in `left`
         new slots; empty when there is none.
 
         A set closes some exposure of the pair when it upgrades the package to a release
-        outside the ranges of all of them together, so one search serves every exposure.
+        outside the ranges of all of them together, so one search serves every exposure. The
+        search depends only on `_key`, so every deployment in that state shares it.
         """
+        key = self._key(dep_id, name)
         if left == 0:
-            if self._state(dep_id, name) in self.impossible:
-                return []
-            return self._choice(dep_id, name).solutions(0, SET_LIMIT, self._rank(dep_id))
-        stamp = self.stamp.get(dep_id, 0)
-        cached = self.set_cache.get((dep_id, name))
-        if cached is None or cached[0] != stamp:
-            # Deployments running the same versions of the packages in requirements, with the
-            # same plan so far, share what is known about a pair with no set at all.
-            state = self._state(dep_id, name)
-            found = []
-            if state not in self.impossible:
-                found = self._choice(dep_id, name).solutions(None, SET_LIMIT, self._rank(dep_id))
-                if not found:
-                    self.impossible.add(state)
-            cached = self.set_cache[(dep_id, name)] = (stamp, found)
-        fitting = [s for s in cached[1] if _new_slots(s, self.used_slots) <= left]
-        if fitting or not cached[1]:
+            return self._pool(key, dep_id, name, 0)
+        pool = self._pool(key, dep_id, name, None)
+        fitting = [s for s in pool if _new_slots(s, self.used_slots) <= left]
+        if fitting or not pool:
             return fitting
         # Sets exist but none fits. A budget that failed stays failed as slots get used.
-        failed = self.too_costly.get((dep_id, name))
-        if failed is not None and failed[0] == stamp and left <= failed[1]:
+        failed = self.too_costly.get(key)
+        if failed is not None and left <= failed:
             return []
-        fitting = self._choice(dep_id, name).solutions(left, SET_LIMIT, self._rank(dep_id))
+        fitting = self._pool(key, dep_id, name, left)
         if not fitting:
-            self.too_costly[(dep_id, name)] = (stamp, left)
+            self.too_costly[key] = left
         return fitting
 
-    def _state(self, dep_id, name):
-        """What a search for the closing sets of a pair depends on."""
-        ranges = None
-        for _, _, advisory_id in self.pairs[name][dep_id][0]:
-            advisory_ranges = self.advisories[advisory_id]["ranges"]
-            ranges = advisory_ranges if ranges is None else _intersect(ranges, advisory_ranges)
-        return (name, frozenset(ranges),
-                tuple(sorted(item for item in self.deployments[dep_id]["packages"].items()
-                             if item[0] in self.constrained)),
-                tuple(sorted(item for item in self.planned.get(dep_id, {}).items()
-                             if item[0] in self.constrained)))
+    def _pool(self, key, dep_id, name, left):
+        """The sets of a state that fit in `left` new slots (any number when None), the
+        newest releases first. A budget is a point of the plan, so it fixes the slots taken."""
+        found = self.pools.get((key, left))
+        if found is None:
+            if left is not None and not self.pools.get((key, None), True):
+                found = []                      # no set at all
+            else:
+                found = self._choice(dep_id, name).solutions(left, SET_LIMIT, self._newest)
+            self.pools[(key, left)] = found
+        return found
+
+    def _newest(self, node, version):
+        """A version order for trying versions: the newest first."""
+        return -bisect_left(self._keys(node), version)
 
     def requirements_on(self, name, version):
         """What a release requires, as {required name: (introduced, fixed)}."""
@@ -992,15 +1032,6 @@ class _Plan:
         choice = _Choice(self, domains, current, planned)
         choice.connected(name)
         return choice
-
-    def _rank(self, dep_id):
-        """A version order for a deployment: the more weight it closes, the earlier."""
-        def rank(node, version):
-            held = self.pairs.get(node, {}).get(dep_id)
-            if held is None:
-                return (0, version)
-            return (-_closed_weight(held[0], bisect_left(self._keys(node), version)), version)
-        return rank
 
     def _set_value(self, dep_id, solution):
         """The weight a deployment's set of upgrades closes."""
