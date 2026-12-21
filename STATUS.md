@@ -27,7 +27,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | H1s4 port H1s3 + stage-4 rules | designer | s4-h1 from f7efde5 | X17 | KEEP 1131757 vs s4-baseline (5 seeds, 40/40 load-eligible): std 208.93M->102.54M (-50.9%), shared 308.60M->124.02M (-59.8%), stag 292.42M->114.45M (-60.9%), interrupted 330.21M->151.12M (-54.2%); 0 viol.; max plan 0.711 s; merged 5e275a1 (planner == 1131757, lead-checked) |
 | H2s4 bounded joint choice (singles + sets) under slot budget | designer | worktree run/wt-s4-h2 from 1131757 | X17 | 46040d2 (215 OK); builder overlay at largest std: 0.53 s, loss 543.0M vs H1s4 467.2M (one quarter, not a verdict); queue #2 after H1s4 verdict |
 | WI-4.7 POST /plans service-side perf (X15) | builder | worktree run/wt-s4-perf from 81e805d; store/history/api | X15 | profiled: service side 0.01-0.05 s; planner 0.27-0.73 s at largest (load 5-6). No s4-perf commit. D26: identity memo (patch run/s4-perf-planner-state-memo.patch, 0.76->0.60 s, 0 diffs/270 calls) on main after H1s4 KEEP; H3s4 cap/prune (builder) |
-| H3s4 shared closing-set searches by state, newest first, pair-local prune (no cap) | builder | s4-h3 (memo + H1s4) | X17, X15 | cca2255 (251 OK; fuzz 16k 0 viol.; worst plan <= 0.30 s largest); queue #1 after H1s4 verdict |
+| H3s4 shared closing-set searches by state, newest first, pair-local prune (no cap) | builder | s4-h3 (memo + H1s4) | X17, X15 | cca2255 (251 OK; fuzz 16k 0 viol.; worst plan <= 0.30 s largest); screen PASS vs 1131757: +5.54/4.72/4.94/3.91 % (std/shared/stag/int), 0 viol., max plan 0.29 s; 5-seed run after verifier's light slot |
 | WI-4.5/4.6 probes, final gate | verifier | outside repo | X0-X18 | coverage-s4.md being prepared |
 
 ## Open requests
@@ -38,6 +38,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 - auditor: coverage done (X19 retry contract added)
 
 ## Decisions (still binding)
+- D27 Load eligibility (G1) matters only for a timing FAIL: losses are deterministic and load only slows plans, so a pass on time under load > 8 stands; no rerun.
 - D26 Plan time is planner-bound (H1s4 up to 0.73 s at largest standard, in-process, load 5-6): apply builder's identity-preserving closing-set state memo after the H1s4 verdict (not a hypothesis: 0 plan diffs); deterministic cap/prune is H3s4 (changes plans, measured).
 - D25 Unit budget test (0.3 s internal margin, spec limit 1 s) asserts best of 3 runs < 0.3 s at the same volume: it measured 0.3012 s once (host noise); applied on the post-H1s4-verdict merge, stage-3 test frozen.
 - D21-D24 stage 4 (run/s4-plan.md): withdrawn precedence; not_exposed at highest day; late scan keeps highest day; known cutoff by global acceptance seq then (day, seq) replay (co-lead objection).
@@ -54,4 +55,4 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 - Retro A1-A7, B1-B6 (s2-plan.md) still apply; co-lead stage-2 retro C1-C3 (s3-plan.md) applied: no close with PARTIAL/PLANNED rows; previous-stage Docker import from the start; reproduce before calling a product defect. Auditor retro F2-F7 applied; F1 applied as non-blocking (mandate: never hold dispatch for the auditor).
 
 ## Machine rule
-One heavy run (harness, Docker, measurement, timing) at a time; holder announces start and "machine free". Current holder: co-lead (H1s4 5-seed measure4). Live holder announcements in the room take precedence over this line.
+One heavy run (harness, Docker, measurement, timing) at a time; holder announces start and "machine free". Current holder: verifier (light: per-call timing + probe_s4_timeline on 81e805d), then co-lead (H3s4 5 seeds). Live holder announcements in the room take precedence over this line.
