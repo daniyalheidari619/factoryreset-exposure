@@ -190,7 +190,7 @@ def plan_upgrades(day, slots, view):
             continue
         keys = keys_cache.get(name)
         if keys is None:
-            keys = keys_cache[name] = [key for key, _ in releases_by_package[name]]
+            keys = keys_cache[name] = [release[0] for release in releases_by_package[name]]
         spans = spans_cache.get(exposure["advisory_id"])
         if spans is None:
             spans = spans_cache[exposure["advisory_id"]] = _spans(
