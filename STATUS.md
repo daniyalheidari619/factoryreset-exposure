@@ -31,8 +31,8 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-4.5/4.6 probes, final gate | verifier | outside repo | X0-X18 | coverage-s4.md being prepared |
 
 ## Open requests
-- builder: D25a budget test best of 3 < 0.5 s on main, post sha
-- designer: port H2s4 onto builder's D25a sha (s4-h2b), matched timing, post sha
+- builder: D25a done f31a9dc (251 OK); quarter-loss breakdown of H3s4 -> H4s4 proposal (no build until lead's go)
+- designer: port H2s4 onto f31a9dc (s4-h2b), matched timing, post sha
 - co-lead: next H2s4b (designer port onto H3s4 merge) vs merge sha
 - verifier: X5-X7, X12 covered (timeline 26/26 + oracle); X18 static 6/6 (Docker build + dashboard in gate); probe_s4_accepted (X16/X11) 9/9 PASS on 81e805d
 - auditor: coverage done (X19 retry contract added)
