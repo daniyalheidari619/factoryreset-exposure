@@ -25,7 +25,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 - designer: add max POST /plans latency field to measure.py (no loss-logic change)
 - designer: WI-1.3 measurement script
 - verifier: idle; checks the final kept revision after the hypothesis loop + auditor's riskiest items
-- verifier: add auditor's 5 riskiest probes (publication-opened exposure, paging/team filter, stored refusal + day not advanced, rule-4/window/slots 0 via check_plan, plan+export under load + concurrent same-day plans); run 1-4 on main 3cd59eb after co-lead's H3 screen, all 5 on the final kept revision
+- verifier: auditor gaps 1-5 PASS on d953f69 (probe_gaps.py); rerun all 5 on the final kept revision
 
 ## Decisions
 - D0 Built from scratch in this room; nothing copied from practice runs.
