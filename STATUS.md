@@ -4,7 +4,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 
 ## Current
 - Stage 1: CLOSED at 8c0ea3f (tag s1-final). stage-1/ is frozen.
-- Stage 2: OPEN (hypothesis loop). Main ee46ffc (H1s2 kept). Plan: band-work/run/s2-plan.md (T0-T25; T20-T25 auditor, run/s2-amendments.md). Stages 3-4: specs not opened.
+- Stage 2: OPEN (hypothesis loop). Main 315809a (H2s2 kept, best). Plan: band-work/run/s2-plan.md (T0-T25; T20-T25 auditor, run/s2-amendments.md). Stages 3-4: specs not opened.
 
 ## Outcomes (frozen)
 - Stage 1: verifier ALL PASS on 8c0ea3f (unit 70, HTTP 117/117, kill -9, 50 in flight worst 0.106 s,
@@ -23,7 +23,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-2.6 byte-exact stage-1 replay | builder | transfer.py (+tests) | T15/D12 | eae5776 (byte-exact replay vs real s1-final bytes, 14 requests; 111 unit OK) + edc20da (T22/T23/T25 tests); light PASS at eae5776 (111 unit, all light probes, import 20/20 byte-exact on fixture); fresh s1-final export at final gate |
 | WI-2.5 measure world_2 | designer | outside repo run/measure | T18 | DONE run/measure/measure2.py (baseline screen after s2-baseline tag) |
 | H1s2 port stage-1 kept planner + slot sharing | designer | worktree run/wt-s2-h1, planner.py | T18 | KEEP a90c784, merged 217da09: 5-seed vs s2-baseline default 58.76M->28.31M (-51.8%), largest 180.54M->70.09M (-61.2%), 0 failures, plan max 0.055 s |
-| H2s2 slot-level greedy | builder | worktree run/wt-s2-h2 from s2-baseline | T18 | KEEP 148313d vs H1s2: default 28.31M->24.14M (-14.7%), largest 70.09M->59.93M (-14.5%), 0 failures, plan max 0.041 s; builder merging into main (planner replaces H1s2's) |
+| H2s2 slot-level greedy | builder | worktree run/wt-s2-h2 from s2-baseline | T18 | KEEP 148313d vs H1s2: default 28.31M->24.14M (-14.7%), largest 70.09M->59.93M (-14.5%), 0 failures, plan max 0.041 s; merged 315809a (113 OK) = best-kept |
 | H3s2 freeze-aware urgency | designer | worktree run/wt-s2-h3 | T18 | 5730e0c (branch s2-h3 on a90c784; seam store.py:302-305; 105 unit OK); queued after H2s2 |
 
 ## Open requests
