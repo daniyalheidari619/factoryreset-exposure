@@ -19,7 +19,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-2.1 versions.py + domain ranges | designer | exposure/{versions,domain}.py, tests/test_versions.py | T5,T6,T8-T11 | owned files PASS c6c40d2 (83 checks, 1600-input oracle fuzz); integration via WI-2.2 |
 | WI-2.2 service changes | builder | api/store/validation/journal/transfer | T0-T4,T6,T7,T13-T15 | PASS 95b51f2 (106 unit; versions 161/162, lifecycle, import 17/17, R1-R39 115/117, closeout 18/18; misses are plan checks waiting on WI-2.4) |
 | WI-2.3 dashboard | designer | exposure/dashboard.py (+1 route line) | T16 | PASS 7376281 (headless Chrome 38/38, no external host) |
-| WI-2.4 T17 baseline planner + check_plan slots | builder | planner.py, tests/plan_rules.py | T12,T17,T22,T25 | 0a541f7 = tag s2-baseline (102 unit OK; harness s2 pass checks/result-s2-1); verifier checking |
+| WI-2.4 T17 baseline planner + check_plan slots | builder | planner.py, tests/plan_rules.py | T12,T17,T22,T25 | 0a541f7 = tag s2-baseline; light PASS (102 unit, versions 162/162, lifecycle 37/37, R1-R39 117/117, closeout, gaps 23/23); T17 reference fuzz + T25/T22 controls pending |
 | WI-2.6 byte-exact stage-1 replay | builder | transfer.py (+tests) | T15/D12 | handed over (builder now) |
 | WI-2.5 measure world_2 | designer | outside repo run/measure | T18 | DONE run/measure/measure2.py (baseline screen after s2-baseline tag) |
 | H1s2 port stage-1 kept planner + slot sharing | designer | worktree run/wt-s2-h1, planner.py | T18 | building (brief run/s2-H1.md) |
