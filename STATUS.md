@@ -14,10 +14,12 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-1.4 service amendments | builder | WI-1.1 files | R34-R39 | PASS d953f69 (incl. 2nd-container import) |
 | WI-1.5 rule-4 tests + plan checker | designer | tests/test_planner.py, tests/plan_rules.py | R39 | PASS 6e78396 (7 violation kinds flagged, 722 baseline plans 0 flags, 24 unit OK) |
 | WI-1.3 measurement script | designer | outside repo: band-work/run/measure/ | R30 | designer building |
-| H1 rank by closed weight | builder | worktree run/wt-s1-h1, planner.py | R30 | building (brief run/s1-H1.md) |
+| H1 rank by closed weight | builder | worktree run/wt-s1-h1, planner.py | R30 | a9a527d (branch s1-h1); waiting for co-lead measurement |
+| H2 next-window horizon score (on H1) | builder | worktree run/wt-s1-h2, planner.py | R30 | building (brief run/s1-H2.md) |
 
 ## Open requests
-- builder: H1 sha
+- builder: H2 sha
+- co-lead: KEEP/DROP for H1 a9a527d (needs WI-1.3 script)
 - designer: WI-1.3 measurement script
 - verifier: idle; checks the final kept revision after the hypothesis loop + auditor's riskiest items
 - auditor: riskiest stage-1 requirements
@@ -26,6 +28,8 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 - D0 Built from scratch in this room; nothing copied from practice runs.
 - D1-D5 in run/s1-plan.md: Python 3.12 stdlib + one lock; fsynced journal before reply; /tokens role XOR team_id; HMAC-signed export; Idempotency-Key checked at body step.
 - D6 Dispatched after resolving all three co-lead objections in writing (R1 owner+check, R33 provenance review, R1 check wording: packages only by scans; exposures by scans/publication; plans/changes neither).
+
+- D7 Builder takes H1 and H2 back to back because the designer is busy on WI-1.3 (keeps both seats busy); designer takes H3.
 
 ## Machine rule
 One heavy run (harness, Docker, measurement, timing) at a time; holder announces start and "machine free". Current holder: none.
