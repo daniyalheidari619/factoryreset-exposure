@@ -32,8 +32,8 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-4.5/4.6 probes, final gate | verifier | outside repo | X0-X18 | coverage-s4.md being prepared |
 
 ## Open requests
-- builder: WI-4.8 closed (no plan > 0.4 s); check plans byte-identical across PYTHONHASHSEED 0/1/2/3/random (determinism)
-- designer: rebase H2s4c 9de9abb onto 7996318 as s4-h2d, timing, post sha
+- builder: idle (plans byte-identical across PYTHONHASHSEED 0/1/2/3/5/random on 4 quarters, main 7996318); next builder hypothesis after H2s4d
+- designer: H2s4d 56d22dd (rebased on 7996318, 261 OK); timing run in progress, then co-lead measures
 - co-lead: next H2s4d (H2s4c rebased on H4s4 merge) vs merge sha
 - verifier: X5-X7, X12 covered (timeline 26/26 + oracle); X18 static 6/6 (Docker build + dashboard in gate); probe_s4_accepted (X16/X11) 9/9 PASS on 81e805d
 - auditor: coverage done (X19 retry contract added)
