@@ -33,7 +33,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 
 ## Open requests
 - builder: build H4s4 (deterministic, fixed constants, rule 4 unchanged, <=0.3 s), post sha
-- designer: diagnose H2s4b hang (in-process, first day/view > 1 s); fixed version possible as s4-h2c after H4s4
+- designer: H2s4c on s4-h2c from f31a9dc (bounded portfolio node budget + greedy fill; hang cause: unbounded DFS with deps checks, day 4 std largest); measured after H4s4
 - co-lead: next H4s4 (builder) vs f31a9dc when sha arrives
 - verifier: X5-X7, X12 covered (timeline 26/26 + oracle); X18 static 6/6 (Docker build + dashboard in gate); probe_s4_accepted (X16/X11) 9/9 PASS on 81e805d
 - auditor: coverage done (X19 retry contract added)
