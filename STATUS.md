@@ -32,7 +32,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-4.5/4.6 probes, final gate | verifier | outside repo | X0-X18 | coverage-s4.md being prepared |
 
 ## Open requests
-- builder: H5s4 analysis on main 7996318 -> proposal (no build until lead's go); hash-seed determinism confirmed
+- builder: H5s4 (age-aware retry chance 25/40/65/75/80 % by days since unconfirmed attempt; persistent 3-day team-down flag) on s4-h5 from 7996318; seed-8 check before pinning
 - designer: idle
 - co-lead: next H5s4 (builder) when sha arrives
 - verifier: X5-X7, X12 covered (timeline 26/26 + oracle); X18 static 6/6 (Docker build + dashboard in gate); probe_s4_accepted (X16/X11) 9/9 PASS on 81e805d
