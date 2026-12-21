@@ -4,7 +4,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 
 ## Current
 - Stage 1: CLOSED at 8c0ea3f (tag s1-final). Stage 2: CLOSED at c7863e9 (tag s2-final). Stage 3: CLOSED at d2130ab (tag s3-final). All three folders frozen.
-- Stage 4: OPEN (building + hypothesis loop; misses in a row 1 (H2s4b); best-kept = main 8afb2dc = H3s4 merge). Plan run/s4-plan.md (X0-X18, WI-4.0..4.6, D21-D24). Co-lead AGREE after objection 1 resolved (D24). Retro G1-G5 applied.
+- Stage 4: OPEN (building + hypothesis loop; misses in a row 0 (H4s4 KEEP); best-kept = H4s4 d34702a, merge pending). Plan run/s4-plan.md (X0-X18, WI-4.0..4.6, D21-D24). Co-lead AGREE after objection 1 resolved (D24). Retro G1-G5 applied.
 
 ## Outcomes (frozen)
 - Stage 1: verifier ALL PASS on 8c0ea3f; planner H1+H4b: 5-seed loss vs §14 default -51.1%, largest -54.3%.
@@ -28,13 +28,13 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | H2s4 bounded joint choice (singles + sets) under slot budget | designer | worktree run/wt-s4-h2 from 1131757 | X17 | 46040d2 (215 OK); builder overlay at largest std: 0.53 s, loss 543.0M vs H1s4 467.2M (one quarter, not a verdict); H2s4b e8a8d91 on s4-h2b (from f31a9dc; 252 OK; matched timing 0.253/0.183 s vs H3s4 0.176/0.220 s); DROP e8a8d91: every candidate /plans timed out at 30 s (8/8 runs, load 3.2-5.7; hang); miss 1; designer diagnosing |
 | WI-4.7 POST /plans service-side perf (X15) | builder | worktree run/wt-s4-perf from 81e805d; store/history/api | X15 | profiled: service side 0.01-0.05 s; planner 0.27-0.73 s at largest (load 5-6). No s4-perf commit. D26: identity memo (patch run/s4-perf-planner-state-memo.patch, 0.76->0.60 s, 0 diffs/270 calls) on main after H1s4 KEEP; H3s4 cap/prune (builder) |
 | H3s4 shared closing-set searches by state, newest first, pair-local prune (no cap) | builder | s4-h3 | X17, X15 | KEEP cca2255 vs H1s4 (5 seeds, 20/20 load-eligible): std 102.54M->98.35M (-4.08%), shared 124.02M->117.71M (-5.09%), stag 114.45M->109.88M (-3.99%), int 151.12M->144.98M (-4.06%); 0 viol.; max plan 0.738 s; merged 8afb2dc (planner == cca2255, lead-checked; 251 OK) |
-| H4s4 price candidates by chance the upgrade takes effect (recent unconfirmed plans, team) | builder | s4-h4 from f31a9dc; planner.py + Store.planner_view | X17 | d34702a (258 OK; fuzz 16k 0 viol.; worst plan 0.20 s largest; constants from unseen seed 7: fresh 90, retry 55, cut team x40 %); screen (2 seeds) improves all: +4.52/+1.67/+4.16/+6.18 %, 0 viol., max 0.533 s -> 5-seed run (D28); baseline f31a9dc had one 1.096 s plan (int s1), load asked |
+| H4s4 price candidates by chance the upgrade takes effect (recent unconfirmed plans, team) | builder | s4-h4 from f31a9dc; planner.py + Store.planner_view | X17 | KEEP d34702a vs H3s4 (5 seeds, 40/40 eligible): std 98.35M->92.41M (-6.04%), shared 117.71M->114.12M (-3.05%), stag 109.88M->103.73M (-5.60%), int 144.98M->130.50M (-9.99%); 0 viol.; max plan 0.155 s; builder merging |
 | WI-4.5/4.6 probes, final gate | verifier | outside repo | X0-X18 | coverage-s4.md being prepared |
 
 ## Open requests
-- builder: WI-4.8 (X15): main H3s4 plan 1.096 s (int seed 1 default, load 3.99-6.25, eligible) -> profile + identity-preserving speed-up on s4-perf2 from f31a9dc
-- designer: H2s4c 9de9abb on s4-h2c (64-node budget + greedy fill; 254 OK; max plan 0.468 s largest); measured after H4s4 regardless (G2 repair); rebase if H4s4 KEEP
-- co-lead: H4s4 d34702a 5 seeds vs f31a9dc; then H2s4c 9de9abb
+- builder: merge s4-h4 (planner + planner_view == d34702a); WI-4.8 reduced to one in-process check (1.096 s did not reproduce: same arm 0.151 s in full run)
+- designer: rebase H2s4c 9de9abb onto H4s4 merge as s4-h2d, timing, post sha
+- co-lead: next H2s4d (H2s4c rebased on H4s4 merge) vs merge sha
 - verifier: X5-X7, X12 covered (timeline 26/26 + oracle); X18 static 6/6 (Docker build + dashboard in gate); probe_s4_accepted (X16/X11) 9/9 PASS on 81e805d
 - auditor: coverage done (X19 retry contract added)
 
