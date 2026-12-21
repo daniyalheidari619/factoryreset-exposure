@@ -3,8 +3,8 @@
 Lead: @lead is the only seat that edits this file. Trust it over older room messages.
 
 ## Current
-- Stage 1: CLOSED at 8c0ea3f (tag s1-final). Stage 2: CLOSED at c7863e9 (tag s2-final). Both folders frozen.
-- Stage 3: CLOSING. WI-3.6 PASS at d2130ab (run/verify/coverage-s3.md 'WI-3.6 final results at d2130ab'); awaiting co-lead CONFIRMED, then tag s3-final. Loop STOPPED: 2 misses in a row (H2s3, H3s3). Final = H1s3; frozen final sha = this STATUS commit (stage-3/ tree == e316143). Tag s3-final after gate PASS. Plan: band-work/run/s3-plan.md (V0-V13 + W1-W9 auditor amendments, run/s3-amendments.md). Stage 4: spec not opened.
+- Stage 1: CLOSED at 8c0ea3f (tag s1-final). Stage 2: CLOSED at c7863e9 (tag s2-final). Stage 3: CLOSED at d2130ab (tag s3-final). All three folders frozen.
+- Stage 4: OPENING (spec being read; plan to co-lead/auditor next). Retro G1-G5 (run/s3-retro.md) applied at stage-4 start.
 
 ## Outcomes (frozen)
 - Stage 1: verifier ALL PASS on 8c0ea3f; planner H1+H4b: 5-seed loss vs §14 default -51.1%, largest -54.3%.
@@ -13,26 +13,16 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
   harness s2 isolated checks/result-s2-final-isolated). Co-lead confirmed T0-T25 + R1-R39.
   Planner H2s2 (slot-level greedy) + H4s2 (deadline boost): 5-seed loss vs s2-baseline default 58.76M->22.96M (-60.9%), largest 180.54M->58.13M (-67.8%).
   Dropped: H3s2, H5s2, H6s2 (H1s2 kept then superseded). Plan/briefs: band-work/run/s2-*.md.
+- Stage 3: verifier WI-3.6 PASS on d2130ab (run/verify/coverage-s3.md final table: V0-V13, W1-W9, RA1-RA5, RB1-RB5 62/62, Gates 1-8, quiet measure3,
+  W7/RA5 3 profiles 720/720 as_of byte-identical, RA4 token rotation 401). Co-lead CONFIRMED. Planner H1s3 (requirement-aware slot greedy + deadline boost):
+  5-seed loss vs s3-baseline standard 184.08M->82.06M (-55.4%), shared 286.76M->101.65M (-64.6%), staggered 275.48M->86.47M (-68.6%).
+  Dropped: H2s3 (time), H3s3 (standard +2.93%); H4s3 e10932e not measured (stop rule, D19). Plan/briefs: band-work/run/s3-*.md.
 
-## Work items (stage 3)
-| WI | Owner | Files | Reqs | State |
-|---|---|---|---|---|
-| WI-3.0 copy s2-final -> stage-3/ | builder | stage-3/ | - | DONE 948c26b (byte-identical to s2-final stage-2) |
-| WI-3.1 requires, via wiring, stage-2 import | builder | service files | V1-V3,V6,V9,W3-W5,W8 | f60feb2 (156 unit OK; harness s3: s1+s2 pass, s3 sample 2/6 as expected pre-WI-3.3/3.4); PASS f60feb2 light (probe_w31 31/31, via/combined scan, stage-1+2 import); requires:null already 422 (earlier report was a probe bug; probe_w31 32/32) |
-| WI-3.2 deps.py (graph, via, rule-3 sets) | designer | exposure/deps.py, tests | V2-V5 | PASS 24da6b6 + W1/W2a follow-ups 7fd153a, d75aac3 (17 tests); (oracle_v5 10,000 inputs 0 mismatches; mutation controls caught); plan context (W1) + W2a ordering in WI-3.4 |
-| WI-3.3 as_of history | builder | service files | V7,V8,V10,W6,W7 | e255b19 (179 OK; as_of = live end-of-day every d; harness s3 6/6 sample; max-volume as_of p99 ≤34 ms, export ≤0.53 s loaded, import ≤1.9 s); final gate verifies |
-| H2s3 fleet-wide set groups (on H1s3) | designer | worktree run/wt-s3-h2 | V12 | DROP 840962c: clean screen vs 0e73c2d, 6/6 cases plan >1 s (1.001-1.003 s), 0 violations, loss unmeasured |
-| H4s3 = H2s3 made fast (top-k set solutions, indexed groups) | designer | worktree run/wt-s3-h4 from e316143 | V12 | CANCELLED: e10932e on s3-h4 (188 OK), unmerged, never measured (loop stopped); H5s3 (run/s3-H5.md) not run |
-| H1s3 port s2 kept planner, requirement-aware | builder | worktree run/wt-s3-h1 from e255b19 | V12 | KEEP 0e73c2d vs s3-baseline 2c387ef (measure3, 5 seeds): standard 184.08M->82.06M (-55.4%), shared 286.76M->101.65M (-64.6%), staggered 275.48M->86.47M (-68.6%); 0 violations; max plan 0.511 s; merged e316143 (185 OK) = best-kept |
-| H3s3 weight-days slot value (next usable window) | builder | worktree run/wt-s3-h3 from e316143 | V12 | DROP 8b2680d: screen vs e316143 std +2.93 % loss, shared -6.93 %, staggered -2.83 %; 0 violations; max plan 0.532 s |
-| WI-3.4 V11 baseline planner + check_plan V4/V5 | designer | planner.py, tests/plan_rules.py | V4,V5,V11,W1-W3 | ebdd379 policy; fast identical version 2c387ef = tag s3-baseline (WI-3.7; verifier PASS 5,000 views 0 mismatches); 329a81d check_plan |
-| WI-3.5 measure3 (world_3, 3 profiles) | designer | outside repo | V12 | DONE run/measure/measure3.py |
-| WI-3.6 final gate (independent) | verifier | outside repo | V0-V13, W1-W9 | PASS d2130ab (first run FAIL 1.03 s under load 20+; quiet re-run max plan 0.432 s; W7/RA5 3/3; via/V6 probe 11/11; RA4 18/18 + 50/50; Gate 4/5 PASS; RB1-RB5 62/62) |
+## Work items (stage 4)
+(none yet)
 
 ## Open requests
-- co-lead: CONFIRM stage-3 checklist (V0-V13 + W1-W9 vs coverage-s3.md) -> lead tags s3-final at d2130ab
-- auditor: stage-3 retro (<= 5 process proposals) -> applied at stage-4 start
-- builder, designer, verifier: idle until stage 4 opens
+- lead: stage-4 plan -> co-lead (AGREE) + auditor (coverage)
 
 ## Decisions (still binding)
 - D20a Load comes from another project's video render (not ours, not stopped), so < 4 may never occur: timing runs start at 1-min load <= 8 (= cores), recorded per run; a >1 s request during recorded load > 8 is re-run once at <= 8 (final); >1 s at <= 8 is FAIL.
