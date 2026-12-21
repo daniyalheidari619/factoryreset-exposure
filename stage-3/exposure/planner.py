@@ -20,10 +20,12 @@ requirement (a release lists one, or another release requires it). Every other p
 * A release is a candidate for a deployment only where it keeps the deployment's requirements
   true together with what the plan already upgrades there. When the plan upgrades a
   deployment further, the deployment's candidates are worked out again.
-* An exposure no single allowed upgrade closes may still be closed by a minimum set of
-  upgrades of one deployment (`deps.closing_sets`). Such a set is a candidate worth the
-  weight it closes and costing its new slots; a candidate is taken when its value per new
-  slot beats the best single candidate's.
+* An exposure no single allowed upgrade closes may still be closed by a set of upgrades of
+  one deployment. `_Choice` finds the sets with the fewest upgrades, and shows quickly that
+  there is none, by treating the versions as a constraint problem; its answers agree with
+  `deps.closing_sets` (the tests check every plan against it). A set is a candidate worth the
+  weight it closes and costing its new slots; it is taken when its value per new slot beats
+  the best single candidate's.
 
 The plan ends when the slots are used or no allowed single upgrade and no closing set that
 fits closes anything, which is what rule 4 asks.
@@ -263,7 +265,7 @@ class _Choice:
     """The versions a deployment's packages may end up at, as a constraint problem.
 
     A set of upgrades is a version for each package that takes part in requirements. A
-    requirement between two packages binds only when one of them changes. `possible` narrows
+    requirement between two packages binds only when one of them changes. `solutions` narrows
     every package's versions until each has one that goes with the others' and branches
     where several remain.
     """
@@ -527,7 +529,7 @@ class _Plan:
     def _gather(self, day):
         """The open exposures the plan may close, per package and deployment."""
         weekday = day % 7
-        next_window = {}
+        next_window, open_cache = {}, {}
         self._find_constrained()
         for exposure in self.exposures:
             dep_id = exposure["deployment_id"]
@@ -538,8 +540,13 @@ class _Plan:
                 continue
             name = (advisory["ecosystem"], advisory["package"])
             running = deployment["packages"].get(name)
-            if running is None or not self.releases.get(name) \
-                    or not inside(running, advisory["ranges"]):
+            if running is None or not self.releases.get(name):
+                continue
+            opened = open_cache.get((exposure["advisory_id"], running))
+            if opened is None:
+                opened = open_cache[(exposure["advisory_id"], running)] = inside(
+                    running, advisory["ranges"])
+            if not opened:
                 continue
             keys = self._keys(name)
             spans = _advisory_spans(self.spans_cache, exposure["advisory_id"], advisory, keys)
@@ -758,16 +765,19 @@ class _Plan:
             return (dep_id, name) in self.live_plain
         return dep_id in self.shared[name].members
 
-    def _needing_sets(self):
+    def _needing_sets(self, left):
         """The (deployment, package) pairs no allowed single upgrade closes, heaviest first.
 
-        Only pairs with an exposure some release closes are listed.
+        Only pairs with an exposure some release closes are listed; with no slot left, only
+        those of a package that already has a slot.
         """
+        shared = {slot[:2] for slot in self.used_slots} if left == 0 else None
         found = []
         for dep_id, names in self.constrained_pairs.items():
             planned = self.planned.get(dep_id, {})
             for name in names:
-                if name in planned or self._has_single(dep_id, name):
+                if name in planned or self._has_single(dep_id, name) \
+                        or (shared is not None and name not in shared):
                     continue
                 items, first = self.pairs[name][dep_id]
                 count = len(self._keys(name))
@@ -783,6 +793,8 @@ class _Plan:
         A set closes some exposure of the pair when it upgrades the package to a release
         outside the ranges of all of them together, so one search serves every exposure.
         """
+        if left == 0:
+            return self._choice(dep_id, name).solutions(0, SET_LIMIT, self._rank(dep_id))
         stamp = self.stamp.get(dep_id, 0)
         cached = self.set_cache.get((dep_id, name))
         if cached is None or cached[0] != stamp:
@@ -850,7 +862,7 @@ class _Plan:
         """The closing set worth more per new slot than `rate`: (deployment id, set), or None."""
         left = self.slots - self._used()
         best, best_rate = None, rate
-        for neg_total, dep_id, name in self._needing_sets():
+        for neg_total, dep_id, name in self._needing_sets(left):
             if -neg_total <= best_rate:
                 break      # a set cannot be worth more than all the deployment's exposures
             for solution in self._sets(dep_id, name, left):
@@ -866,9 +878,7 @@ class _Plan:
         """Take candidates until the slots are used or nothing that fits closes anything."""
         while True:
             self._join_used_slots()
-            if self._used() >= self.slots:
-                break
-            single = self._best_single()
+            single = self._best_single() if self._used() < self.slots else None
             rate = -single[0][0] if single is not None else -1
             picked = self._best_set(rate) if self.constrained_pairs else None
             if picked is not None:
