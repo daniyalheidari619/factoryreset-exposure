@@ -17,7 +17,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 ## Work items (stage 3)
 | WI | Owner | Files | Reqs | State |
 |---|---|---|---|---|
-| WI-3.0 copy s2-final -> stage-3/ | builder | stage-3/ | - | handed over (#10) |
+| WI-3.0 copy s2-final -> stage-3/ | builder | stage-3/ | - | DONE 948c26b (byte-identical to s2-final stage-2) |
 | WI-3.1 requires, via wiring, stage-2 import | builder | service files | V1-V3,V6,V9 | handed over (#10) |
 | WI-3.2 deps.py (graph, via, rule-3 sets) | designer | exposure/deps.py, tests | V2-V5 | handed over (#11, after WI-3.0 sha) |
 | WI-3.3 as_of history | builder | service files | V7,V8,V10 | after WI-3.1 |
@@ -26,7 +26,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-3.6 final gate (independent) | verifier | outside repo | V0-V13 | on the frozen final sha |
 
 ## Open requests
-- builder: WI-3.0 copy sha, then WI-3.1
+- builder: WI-3.1 sha
 - designer: WI-3.2 sha
 - verifier: inherited probes on the WI-3.0 copy (F6)
 - auditor: coverage check of s3-plan.md + riskiest stage-3 requirements now (F3)
