@@ -4,7 +4,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 
 ## Current
 - Stage 1: CLOSED at 8c0ea3f (tag s1-final). Stage 2: CLOSED at c7863e9 (tag s2-final). Stage 3: CLOSED at d2130ab (tag s3-final). All three folders frozen.
-- Stage 4: OPEN (building + hypothesis loop; misses in a row 0; best-kept = H3s4 cca2255, merge to main pending). Plan run/s4-plan.md (X0-X18, WI-4.0..4.6, D21-D24). Co-lead AGREE after objection 1 resolved (D24). Retro G1-G5 applied.
+- Stage 4: OPEN (building + hypothesis loop; misses in a row 0; best-kept = main 8afb2dc = H3s4 merge). Plan run/s4-plan.md (X0-X18, WI-4.0..4.6, D21-D24). Co-lead AGREE after objection 1 resolved (D24). Retro G1-G5 applied.
 
 ## Outcomes (frozen)
 - Stage 1: verifier ALL PASS on 8c0ea3f; planner H1+H4b: 5-seed loss vs §14 default -51.1%, largest -54.3%.
@@ -27,12 +27,12 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | H1s4 port H1s3 + stage-4 rules | designer | s4-h1 from f7efde5 | X17 | KEEP 1131757 vs s4-baseline (5 seeds, 40/40 load-eligible): std 208.93M->102.54M (-50.9%), shared 308.60M->124.02M (-59.8%), stag 292.42M->114.45M (-60.9%), interrupted 330.21M->151.12M (-54.2%); 0 viol.; max plan 0.711 s; merged 5e275a1 (planner == 1131757, lead-checked) |
 | H2s4 bounded joint choice (singles + sets) under slot budget | designer | worktree run/wt-s4-h2 from 1131757 | X17 | 46040d2 (215 OK); builder overlay at largest std: 0.53 s, loss 543.0M vs H1s4 467.2M (one quarter, not a verdict); superseded base: port onto H3s4 merge as s4-h2b (designer), then measure vs merge |
 | WI-4.7 POST /plans service-side perf (X15) | builder | worktree run/wt-s4-perf from 81e805d; store/history/api | X15 | profiled: service side 0.01-0.05 s; planner 0.27-0.73 s at largest (load 5-6). No s4-perf commit. D26: identity memo (patch run/s4-perf-planner-state-memo.patch, 0.76->0.60 s, 0 diffs/270 calls) on main after H1s4 KEEP; H3s4 cap/prune (builder) |
-| H3s4 shared closing-set searches by state, newest first, pair-local prune (no cap) | builder | s4-h3 | X17, X15 | KEEP cca2255 vs H1s4 (5 seeds, 20/20 load-eligible): std 102.54M->98.35M (-4.08%), shared 124.02M->117.71M (-5.09%), stag 114.45M->109.88M (-3.99%), int 151.12M->144.98M (-4.06%); 0 viol.; max plan 0.738 s; builder merging to main |
+| H3s4 shared closing-set searches by state, newest first, pair-local prune (no cap) | builder | s4-h3 | X17, X15 | KEEP cca2255 vs H1s4 (5 seeds, 20/20 load-eligible): std 102.54M->98.35M (-4.08%), shared 124.02M->117.71M (-5.09%), stag 114.45M->109.88M (-3.99%), int 151.12M->144.98M (-4.06%); 0 viol.; max plan 0.738 s; merged 8afb2dc (planner == cca2255, lead-checked; 251 OK) |
 | WI-4.5/4.6 probes, final gate | verifier | outside repo | X0-X18 | coverage-s4.md being prepared |
 
 ## Open requests
-- builder: merge s4-h3 to main (planner == cca2255, tests + D25), post sha
-- designer: port H2s4 onto H3s4 merge (s4-h2b), matched timing, post sha
+- builder: D25a budget test best of 3 < 0.5 s on main, post sha
+- designer: port H2s4 onto builder's D25a sha (s4-h2b), matched timing, post sha
 - co-lead: next H2s4b (designer port onto H3s4 merge) vs merge sha
 - verifier: X5-X7, X12 covered (timeline 26/26 + oracle); X18 static 6/6 (Docker build + dashboard in gate); probe_s4_accepted (X16/X11) next free slot
 - auditor: coverage done (X19 retry contract added)
@@ -40,6 +40,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 ## Decisions (still binding)
 - D27 Load eligibility (G1) matters only for a timing FAIL: losses are deterministic and load only slows plans, so a pass on time under load > 8 stands; no rerun.
 - D26 Plan time is planner-bound (H1s4 up to 0.73 s at largest standard, in-process, load 5-6): apply builder's identity-preserving closing-set state memo after the H1s4 verdict (not a hypothesis: 0 plan diffs); deterministic cap/prune is H3s4 (changes plans, measured).
+- D25a Budget test limit raised to best of 3 < 0.5 s (0.24-0.29 s typical, 0.411 s under a load spike; spec limit 1 s is checked per request in the gate).
 - D25 Unit budget test (0.3 s internal margin, spec limit 1 s) asserts best of 3 runs < 0.3 s at the same volume: it measured 0.3012 s once (host noise); applied on the post-H1s4-verdict merge, stage-3 test frozen.
 - D21-D24 stage 4 (run/s4-plan.md): withdrawn precedence; not_exposed at highest day; late scan keeps highest day; known cutoff by global acceptance seq then (day, seq) replay (co-lead objection).
 - Retro G1-G5 (run/s3-retro.md) applied from stage 4: all five adopted (G2 not applied retroactively to stage 3: its gate already passed on a frozen sha).
