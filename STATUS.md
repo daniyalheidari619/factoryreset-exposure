@@ -3,7 +3,7 @@
 Lead: @lead is the only seat that edits this file. Trust it over older room messages.
 
 ## Current
-- Stage 1: OPEN (building). Main: 8d0fa06. Plan: /Users/daniyalheidari/dark-factory/band-work/run/s1-plan.md (R1-R39; R34-R39 from auditor, run/s1-amendments.md).
+- Stage 1: OPEN (final verification). Main: 8c0ea3f (H1 + H4b merged); vs §14: default -51.1%, largest -54.3%. Plan: /Users/daniyalheidari/dark-factory/band-work/run/s1-plan.md (R1-R39; R34-R39 from auditor, run/s1-amendments.md).
 - Stages 2-4: specs not opened.
 
 ## Work items (stage 1)
@@ -16,7 +16,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-1.3 measurement script | designer | outside repo: band-work/run/measure/ | R30 | DONE: run/measure/measure.py (5 seeds × default + largest; check_plan pinned at 6e78396) |
 | H1 rank by closed weight | builder | worktree run/wt-s1-h1, planner.py | R30 | KEEP a9a527d, merged: default 71.74M→39.00M (-45.6%), largest 228.38M→121.72M (-46.7%), 0 failures |
 | H2 next-window horizon score (on H1) | builder | worktree run/wt-s1-h2, planner.py | R30 | DROP 3349ec0: screen vs H1 default +14.0% loss, largest +15.8% |
-| H4 future-proof version choice (on H2) | builder | worktree run/wt-s1-h4, planner.py | R30 | superseded by H4b 8921ee8 (branch s1-h4b, on H1); queued after H3. Timing median 0.17 s (H1 0.14 s) |
+| H4 future-proof version choice (on H2) | builder | worktree run/wt-s1-h4, planner.py | R30 | H4b 8921ee8 KEEP, merged 8c0ea3f: vs H1 default 39.00M→35.12M (-10.0%), largest 121.72M→104.38M (-14.3%); plan max 0.168 s |
 | H3 expected exploitation via likelihood (on H1) | designer | worktree run/wt-s1-h3, planner.py + view seam | R30 | DROP 0105d72: screen vs H1 default +2.6% loss, largest +2.1% |
 
 ## Open requests
@@ -25,7 +25,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 - designer: add max POST /plans latency field to measure.py (no loss-logic change)
 - designer: WI-1.3 measurement script
 - verifier: idle; checks the final kept revision after the hypothesis loop + auditor's riskiest items
-- verifier: auditor gaps 1-5 PASS on d953f69 (probe_gaps.py); rerun all 5 on the final kept revision
+- verifier: final stage-1 check on 8c0ea3f (all probes, gaps 1-5, restart, load, xfer, provenance, harness)
 
 ## Decisions
 - D0 Built from scratch in this room; nothing copied from practice runs.
@@ -37,4 +37,4 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 - D7 Builder takes H1 and H2 back to back because the designer is busy on WI-1.3 (keeps both seats busy); designer takes H3.
 
 ## Machine rule
-One heavy run (harness, Docker, measurement, timing) at a time; holder announces start and "machine free". Current holder: CO-LEAD (H4b screen). Then verifier gaps 1-4 on the final main.
+One heavy run (harness, Docker, measurement, timing) at a time; holder announces start and "machine free". Current holder: VERIFIER (final check on 8c0ea3f).
