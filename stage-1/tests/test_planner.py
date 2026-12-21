@@ -4,6 +4,7 @@ import unittest
 from types import SimpleNamespace
 
 from exposure.planner import plan_upgrades
+from plan_rules import check_plan
 
 
 def _view():
@@ -171,6 +172,58 @@ class PlannerTests(unittest.TestCase):
             plan_upgrades(0, 1, view),
             [{"deployment_id": "d", "package": "p", "version": "1.2.0"}],
         )
+
+    def test_rule_checker_accepts_the_baseline_plan(self):
+        view = _view()
+        plan = plan_upgrades(7, 10, view)
+        self.assertEqual(check_plan(7, 10, view, plan), [])
+
+    def test_rule_four_flags_an_underfilled_plan_with_a_closable_open_exposure(self):
+        view = _view()
+        plan = [{"deployment_id": "d1", "package": "lib", "version": "2.0.0"}]
+        violations = check_plan(7, 3, view, plan)
+        self.assertEqual(len(violations), 1)
+        self.assertTrue(violations[0].startswith("R4:"))
+
+    def test_rule_four_allows_a_full_plan_and_does_not_require_nonclosing_upgrades(self):
+        view = _view()
+        # A non-closing upgrade is still R3-allowed; filling the only slot is
+        # sufficient even though another deployment remains exposed.
+        plan = [{"deployment_id": "d1", "package": "lib", "version": "1.1.0"}]
+        self.assertEqual(check_plan(7, 1, view, plan), [])
+
+    def test_rule_four_allows_an_underfilled_plan_when_no_closure_is_released(self):
+        view = _view()
+        view["releases"]["lib"] = [(1, 0, 0)]
+        self.assertEqual(check_plan(7, 10, view, []), [])
+
+    def test_rule_checker_reports_rule_three_violations(self):
+        view = _view()
+        invalid_plan = [
+            {"deployment_id": "d1", "package": "lib", "version": "1.0.0"},
+            {"deployment_id": "d1", "package": "lib", "version": "1.1.0"},
+        ]
+        violations = check_plan(7, 1, view, invalid_plan)
+        self.assertTrue(any("exceeding slots" in item for item in violations))
+        self.assertTrue(any("duplicate upgrade" in item for item in violations))
+        self.assertTrue(any("not newer" in item for item in violations))
+
+    def test_rule_three_checks_window_package_and_release_constraints(self):
+        view = _view()
+        view["deployments"]["d2"]["windows"] = {1}
+        violations = check_plan(
+            7,
+            10,
+            view,
+            [
+                {"deployment_id": "d2", "package": "lib", "version": "1.1.0"},
+                {"deployment_id": "d1", "package": "missing", "version": "1.1.0"},
+                {"deployment_id": "d1", "package": "lib", "version": "9.9.9"},
+            ],
+        )
+        self.assertTrue(any("no window" in item for item in violations))
+        self.assertTrue(any("does not run package missing" in item for item in violations))
+        self.assertTrue(any("is not released" in item for item in violations))
 
     def test_maximum_volume_finishes_within_budget(self):
         # 300 deployments x one package x 600 advisories = 180,000 open rows.
