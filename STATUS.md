@@ -17,12 +17,12 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | H1 rank by closed weight | builder | worktree run/wt-s1-h1, planner.py | R30 | KEEP a9a527d, merged: default 71.74M→39.00M (-45.6%), largest 228.38M→121.72M (-46.7%), 0 failures |
 | H2 next-window horizon score (on H1) | builder | worktree run/wt-s1-h2, planner.py | R30 | 3349ec0 (branch s1-h2); queued for co-lead |
 | H4 future-proof version choice (on H2) | builder | worktree run/wt-s1-h4, planner.py | R30 | 1738685 (branch s1-h4); queued for co-lead after H2; quiet-machine timing pending |
-| H3 expected exploitation via likelihood (on H1) | designer | worktree run/wt-s1-h3, planner.py + view seam | R30 | building (brief run/s1-H3.md) |
+| H3 expected exploitation via likelihood (on H1) | designer | worktree run/wt-s1-h3, planner.py + view seam | R30 | 0105d72 (branch s1-h3, on H1; view seam store.py:265-268); queued for co-lead after H4 |
 
 ## Open requests
 - builder: quiet-machine planner timing of H1/H2/H4 when machine free
-- co-lead: H2 3349ec0, then H4 1738685 (screen seeds 1,2 first)
-- designer: H3 sha
+- co-lead: H2 3349ec0, then H4 1738685, then H3 0105d72 (screen seeds 1,2 first)
+- designer: add max POST /plans latency field to measure.py (no loss-logic change)
 - designer: WI-1.3 measurement script
 - verifier: idle; checks the final kept revision after the hypothesis loop + auditor's riskiest items
 - auditor: riskiest stage-1 requirements
