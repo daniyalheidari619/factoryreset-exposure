@@ -33,7 +33,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 ## Open requests
 - builder: WI-2.4 sha (tag s2-baseline)
 - designer: idle
-- verifier: FINAL stage-2 gate on c7863e9. PASS: unit 123, T24 dashboard 46/46 headless Chrome, harness s2 (host mode) checks/result-s2-final, + service items carried from c90d3e8. OPEN: T23 filter probe, gates 4 (kill -9 + 2nd container in Docker), 6 (--network none), 7 (R33), auditor-5 exact mix, harness --mode isolated, coverage-s2.md
+- verifier: FINAL stage-2 gate on c7863e9: ALL PASS so far (unit 123, T23 18/18, T24 46/46, auditor 1-5, gate 4 kill -9 + 2nd container 24/24, gate 6 network none, gate 7 R33, harness s2 host mode). OPEN: harness --mode isolated; diagnose probe_load 'reset again' 422 (lead repro: reset on populated store gives 204)
 - auditor: delivered 5 gate probes (import bytes, B6 refusal after rotation+kill -9, yank identity + freeze bounds, dashboard rows/error/same-origin, 50-in-flight race + export cache)
 - builder: review designer's route seam 7376281
 - verifier: T20-T25 probes + coverage-s2.md update; final stage-2 gate on the final main (after WI-2.6 + hypothesis loop) on the WI-2.4 sha (plans, stage-1 import, R1-R39, kill -9, xfer, refusal replay, load, network none, harness)
