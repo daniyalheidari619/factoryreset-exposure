@@ -4,7 +4,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 
 ## Current
 - Stage 1: CLOSED at 8c0ea3f (tag s1-final). stage-1/ is frozen.
-- Stage 2: OPEN (building). Plan: band-work/run/s2-plan.md (T0-T25; T20-T25 auditor, run/s2-amendments.md). Stages 3-4: specs not opened.
+- Stage 2: OPEN (hypothesis loop). Main ee46ffc (H1s2 kept). Plan: band-work/run/s2-plan.md (T0-T25; T20-T25 auditor, run/s2-amendments.md). Stages 3-4: specs not opened.
 
 ## Outcomes (frozen)
 - Stage 1: verifier ALL PASS on 8c0ea3f (unit 70, HTTP 117/117, kill -9, 50 in flight worst 0.106 s,
