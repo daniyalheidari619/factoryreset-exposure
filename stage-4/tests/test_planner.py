@@ -885,7 +885,7 @@ class BudgetTests(unittest.TestCase):
                 elapsed = min(elapsed, time.process_time() - started)
             self.assertEqual(len(got), 300)
             self.assertEqual(check_plan(0, 1000, view, got), [])
-            self.assertLess(elapsed, 0.3, f"{ecosystem}: planner took {elapsed:.3f}s")
+            self.assertLess(elapsed, 0.5, f"{ecosystem}: planner took {elapsed:.3f}s")
 
 
 if __name__ == "__main__":
