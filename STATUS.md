@@ -4,7 +4,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 
 ## Current
 - Stage 1: CLOSED at 8c0ea3f (tag s1-final). Stage 2: CLOSED at c7863e9 (tag s2-final). Stage 3: CLOSED at d2130ab (tag s3-final). All three folders frozen.
-- Stage 4: OPEN (final gate BLOCKED on 737a9e2: R37 regression from X19 (d), D30). Final planner = H4s4. New frozen sha = builder's D30 fix; full gate re-run (F4).
+- Stage 4: OPEN (final gate). Final planner = H4s4. Frozen final sha 5797487 (D30 fix: api.py + tests only vs 7996318; 260 OK; probe_http 119/119 builder-side). Full gate re-run (F4).
 
 ## Outcomes (frozen)
 - Stage 1: verifier ALL PASS on 8c0ea3f; planner H1+H4b: 5-seed loss vs §14 default -51.1%, largest -54.3%.
@@ -32,10 +32,10 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-4.5/4.6 probes, final gate | verifier | outside repo | X0-X18 | coverage-s4.md being prepared |
 
 ## Open requests
-- builder: D30 fix: stop storing path-404 refusals (amendments/withdrawal), keep rest of X19; tests; post sha (= new frozen sha)
+- builder: idle (D30 fix 5797487 done)
 - designer: idle
 - co-lead: confirm X0-X19 checklist after the gate PASS
-- verifier: adapt R10 (late scan), R26 (accepted_until), retry (d) to R37; full gate on the builder's D30 sha. On 737a9e2: unit 258, stage-4 probes all PASS, stage-2 probes PASS, Docker build ok
+- verifier: full WI-4.6 gate on 5797487 (adapted R10/R26/retry(d) approved), then auditor RC1-RC5
 - auditor: risk probes RC1-RC5 sent to verifier (known on /summary, X19 vs stale_time + token rotation, late-scan window, round-trip order/refusals, acceptance bounds + plan filter); retro after close
 - auditor: coverage done (X19 retry contract added)
 
