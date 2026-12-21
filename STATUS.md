@@ -24,12 +24,13 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-2.5 measure world_2 | designer | outside repo run/measure | T18 | DONE run/measure/measure2.py (baseline screen after s2-baseline tag) |
 | H1s2 port stage-1 kept planner + slot sharing | designer | worktree run/wt-s2-h1, planner.py | T18 | KEEP a90c784, merged 217da09: 5-seed vs s2-baseline default 58.76M->28.31M (-51.8%), largest 180.54M->70.09M (-61.2%), 0 failures, plan max 0.055 s |
 | H2s2 slot-level greedy | builder | worktree run/wt-s2-h2 from s2-baseline | T18 | KEEP 148313d vs H1s2: default 28.31M->24.14M (-14.7%), largest 70.09M->59.93M (-14.5%), 0 failures, plan max 0.041 s; merged 315809a (113 OK) = best-kept |
-| H3s2 freeze-aware urgency | designer | worktree run/wt-s2-h3 | T18 | 5730e0c (branch s2-h3 on a90c784; seam store.py:302-305; 105 unit OK); queued after H2s2 |
+| H3s2 freeze-aware urgency | designer | worktree run/wt-s2-h3 | T18 | ported d3c158a on 315809a (115 OK); co-lead screening |
+| H4s2 deadline-crossing boost | builder | worktree run/wt-s2-h4 from 315809a | T18 | building (brief run/s2-H4.md) |
 
 ## Open requests
 - builder: WI-2.4 sha (tag s2-baseline)
-- designer: port H3s2 (freeze-aware urgency) onto the H2s2 planner once builder posts the merged sha
-- co-lead: H3s2 screen vs the merged H2s2 main when designer posts it
+- designer: idle until H3s2 verdict
+- co-lead: H3s2 d3c158a screen vs 315809a, then H4s2
 - builder: review designer's route seam 7376281
 - verifier: T20-T25 probes + coverage-s2.md update; final stage-2 gate on the final main (after WI-2.6 + hypothesis loop) on the WI-2.4 sha (plans, stage-1 import, R1-R39, kill -9, xfer, refusal replay, load, network none, harness)
 - verifier: run/verify/coverage-s2.md created (all PLANNED); stage-2 probes per WI as they land (stage-1 closeout R5 tiers / R15 nested / R7 --network none: PASS read-only on s1-final, probe_closeout.py; no stage-1 gaps)
