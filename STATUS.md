@@ -18,8 +18,8 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI | Owner | Files | Reqs | State |
 |---|---|---|---|---|
 | WI-3.0 copy s2-final -> stage-3/ | builder | stage-3/ | - | DONE 948c26b (byte-identical to s2-final stage-2) |
-| WI-3.1 requires, via wiring, stage-2 import | builder | service files | V1-V3,V6,V9,W3-W5,W8 | f60feb2 (156 unit OK; harness s3: s1+s2 pass, s3 sample 2/6 as expected pre-WI-3.3/3.4); verifier checking |
-| WI-3.2 deps.py (graph, via, rule-3 sets) | designer | exposure/deps.py, tests | V2-V5 | PASS 24da6b6 (oracle_v5 10,000 inputs 0 mismatches; mutation controls caught); plan context (W1) + W2a ordering in WI-3.4 |
+| WI-3.1 requires, via wiring, stage-2 import | builder | service files | V1-V3,V6,V9,W3-W5,W8 | f60feb2 (156 unit OK; harness s3: s1+s2 pass, s3 sample 2/6 as expected pre-WI-3.3/3.4); smoke PASS (unit 156, inherited probes; probe_http R26 updated for via); V1/V3/V9 probes at final gate |
+| WI-3.2 deps.py (graph, via, rule-3 sets) | designer | exposure/deps.py, tests | V2-V5 | PASS 24da6b6 + W1/W2a follow-ups 7fd153a, d75aac3 (17 tests); (oracle_v5 10,000 inputs 0 mismatches; mutation controls caught); plan context (W1) + W2a ordering in WI-3.4 |
 | WI-3.3 as_of history | builder | service files | V7,V8,V10,W6,W7 | builder now |
 | WI-3.4 V11 baseline planner + check_plan V4/V5 | designer | planner.py, tests/plan_rules.py | V4,V5,V11,W1-W3 | handed over (brief run/s3-WI-3.4.md) |
 | WI-3.5 measure3 (world_3, 3 profiles) | designer | outside repo | V12 | after WI-3.4 |
@@ -28,7 +28,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 ## Open requests
 - builder: WI-3.3 as_of history sha
 - designer: WI-3.4 (planner baseline + check_plan) then WI-3.5 measure3
-- verifier: WI-3.1 light review at f60feb2
+- verifier: write V1/V3/V9 + RA probes; final gate on frozen sha (F4)
 - verifier: inherited probes on the WI-3.0 copy (F6)
 - auditor: delivered W1-W9 + 5 risk probes (as_of fidelity, rule 3/4 sets, requires/via, imports + ordering, restart/load); verifier folds them in
 - auditor: stage-2 retro (applied at stage-3 start)
