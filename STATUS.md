@@ -43,6 +43,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
   stop after 2 misses in a row; author never judges its own hypothesis (co-lead measures).
 - Work in worktrees for hypotheses; lead merges kept branches with --no-ff.
 
+- D13 T17 (stage-2 starting policy) is a baseline, not a requirement: reference equality applies only to s2-baseline (PASS 0a541f7). Hypothesis and final planners are judged by check_plan (rule 3/4, D8) and measured loss (T18).
 - D12 (revised) Stage-1 import replay must be byte-identical to what the s1-final service sent (spec: "A response completed before the export is repeated exactly as it was."). Stage-1 serialization is deterministic, so stage-2 re-serializes imported stage-1 bodies in s1-final's field order/separators. WI-2.6 builder, after WI-2.4; verifier compares bytes from a live s1-final container.
 - D11 Stage-2 dispatched after co-lead's only objection (T9 wren: numeric identifier is NEWER than alphanumeric, spec §wren) was fixed in writing.
 - D10 Stage 1 is closed and stage-2 spec is open, so stage-1 evidence gaps are checked read-only on s1-final; any failure is fixed in stage-2 and reported as a stage-1 known gap.
