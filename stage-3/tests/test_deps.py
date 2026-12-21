@@ -238,6 +238,37 @@ class ClosingSetTests(unittest.TestCase):
         self.assertNotIn(node("api"), result[0])
         self.assertTrue(allowed(packages, {**planned, **result[0]}, requires_of, releases))
 
+    def test_existing_plan_upgrade_can_make_a_closing_set_invalid(self):
+        packages = {
+            node("libz"): version("1.0.0"),
+            node("api"): version("1.0.0"),
+            node("worker"): version("1.0.0"),
+        }
+        libz2 = version("2.0.0")
+        api2 = version("2.0.0")
+        worker15, worker2 = version("1.5.0"), version("2.0.0")
+        releases = {
+            node("libz"): [version("1.0.0"), version("1.1.0"), libz2],
+            node("api"): [version("1.0.0"), api2],
+            node("worker"): [version("1.0.0"), worker15, worker2],
+        }
+        rules = {
+            (node("api"), version("1.0.0")): [req("libz", fixed="2.0.0")],
+            (node("api"), api2): [req("libz", introduced="2.0.0")],
+            (node("worker"), version("1.0.0")): [req("libz", fixed="2.0.0")],
+            (node("worker"), worker15): [
+                req("libz", introduced="2.0.0", fixed="3.0.0")
+            ],
+            (node("worker"), worker2): [req("libz", introduced="3.0.0")],
+        }
+        requires_of = requirements(rules)
+        ranges = [(None, libz2)]
+        self.assertTrue(closing_sets(
+            packages, node("libz"), ranges, releases, requires_of))
+        self.assertEqual(closing_sets(
+            packages, node("libz"), ranges, releases, requires_of,
+            planned_upgrades={node("worker"): worker2}, remaining_slots=2), [])
+
     def test_four_package_dependency_chain_needs_all_four(self):
         packages = {node(f"p{i}"): version("1.0.0") for i in range(4)}
         releases = {node(f"p{i}"): [version("1.0.0"), version("2.0.0")]
