@@ -24,7 +24,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 
 ## Open requests
 - co-lead: AGREE / objections on s2-plan.md
-- auditor: coverage check of s2-plan.md; stage-1 retro (co-lead's retro received and applied as A1-A7)
+- auditor: coverage check of s2-plan.md
 - verifier: stage-1 evidence gaps (R5 tiers 40-69/<40/89, R7 --network none, R15 nested unknown fields) checked read-only on s1-final and carried as stage-2 checks
 
 ## Decisions (still binding)
@@ -37,6 +37,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 - Work in worktrees for hypotheses; lead merges kept branches with --no-ff.
 
 - D10 Stage 1 is closed and stage-2 spec is open, so stage-1 evidence gaps are checked read-only on s1-final; any failure is fixed in stage-2 and reported as a stage-1 known gap.
+- Auditor retro B1-B6 (s2-plan.md) applied: coverage table, checker + negative control, shared probe files, post-request invariants, checker gate before loss, restart/xfer/refusal replay in every final gate.
 - Retro A1-A7 (s2-plan.md) applied: frozen measurement protocol, isolated hypothesis branches from best-kept sha, screen gates, machine queue here, full JSON artifacts, invariant-based probes, final check on merged sha.
 
 ## Machine rule
