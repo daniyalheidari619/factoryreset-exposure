@@ -25,7 +25,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-4.3 starting policy (fast) + check_plan | designer | planner.py, plan_rules.py, test_planner.py | X16,X11 | PASS f7efde5 = tag s4-baseline (confirmed): plans byte-identical to 2c387ef on 4,500 no-acceptance views; rule-4 negatives caught; world_4 max timing in first measure4 run |
 | WI-4.4 measure4 | designer | outside repo | X17 | DONE run/measure/measure4.py (smoke 90 plans checked, max 0.072 s); full baseline run after WI-4.1 |
 | H1s4 port H1s3 + stage-4 rules | designer | worktree run/wt-s4-h1 from f7efde5 | X17 | 1131757 (214 OK; max plan 0.159 s); screen PASS (2 seeds): -40.9 % std, -55.1 % shared, -53.6 % stag, -51.3 % interrupted; 0 violations; max plan 0.905 s (risk); 5-seed run in progress |
-| H2s4 bounded joint choice (singles + sets) under slot budget | designer | worktree run/wt-s4-h2 from 1131757 | X17 | built, 215 OK, in-process /plans 0.033 s std / 0.032 s interrupted at max; commit + H1 vs H2 timing + plan diff requested |
+| H2s4 bounded joint choice (singles + sets) under slot budget | designer | worktree run/wt-s4-h2 from 1131757 | X17 | 46040d2 (215 OK); matched H1 vs H2 timing + plan diff pending; measure after H1s4 verdict |
 | WI-4.7 POST /plans service-side perf (X15) | builder | worktree run/wt-s4-perf from 81e805d; store/history/api | X15 | profiling (target <= 0.4 s in-process at largest with H1s4) |
 | WI-4.5/4.6 probes, final gate | verifier | outside repo | X0-X18 | coverage-s4.md being prepared |
 
