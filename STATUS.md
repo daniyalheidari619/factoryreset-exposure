@@ -31,7 +31,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 
 ## Open requests
 - builder: idle (s3-fix c7ba9bf memo variant, identical plans, no gain: not merged)
-- verifier: re-gate items PASS on d2130ab (measure3 quiet: max plan 0.233/0.432/0.177 s, 0 viol.; W7+RA5 3/3 profiles: 720/720 as_of byte-identical after kill -9 and import, import <= 7.3 s, export <= 0.84 s). Now: fill coverage-s3.md fully (first-gate results carry, same sha), run only rows with no evidence, post the full WI-3.6 verdict
+- verifier: coverage-s3.md filled (light probes, unit 185, oracle, fuzz, spec rules, W7/RA5, measure3 PASS; Gate 8 valid via 9d25f35 = d2130ab stage trees). Writing/running: via probe (V2/V3/W4/RA3), V6 negative, RA4 fresh s1/s2 replays, Gate 4/5 with sha; then full verdict
 - co-lead: confirm V0-V13 + W1-W9 checklist after the re-gate PASS
 - auditor: retro after close; designer: idle
 
