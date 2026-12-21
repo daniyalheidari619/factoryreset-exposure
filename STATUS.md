@@ -25,15 +25,15 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-4.3 starting policy (fast) + check_plan | designer | planner.py, plan_rules.py, test_planner.py | X16,X11 | PASS f7efde5 = tag s4-baseline (confirmed): plans byte-identical to 2c387ef on 4,500 no-acceptance views; rule-4 negatives caught; world_4 max timing in first measure4 run |
 | WI-4.4 measure4 | designer | outside repo | X17 | DONE run/measure/measure4.py (smoke 90 plans checked, max 0.072 s); full baseline run after WI-4.1 |
 | H1s4 port H1s3 + stage-4 rules | designer | s4-h1 from f7efde5 | X17 | KEEP 1131757 vs s4-baseline (5 seeds, 40/40 load-eligible): std 208.93M->102.54M (-50.9%), shared 308.60M->124.02M (-59.8%), stag 292.42M->114.45M (-60.9%), interrupted 330.21M->151.12M (-54.2%); 0 viol.; max plan 0.711 s; merged 5e275a1 (planner == 1131757, lead-checked) |
-| H2s4 bounded joint choice (singles + sets) under slot budget | designer | worktree run/wt-s4-h2 from 1131757 | X17 | 46040d2 (215 OK); builder overlay at largest std: 0.53 s, loss 543.0M vs H1s4 467.2M (one quarter, not a verdict); superseded base: port onto H3s4 merge as s4-h2b (designer), then measure vs merge |
+| H2s4 bounded joint choice (singles + sets) under slot budget | designer | worktree run/wt-s4-h2 from 1131757 | X17 | 46040d2 (215 OK); builder overlay at largest std: 0.53 s, loss 543.0M vs H1s4 467.2M (one quarter, not a verdict); H2s4b e8a8d91 on s4-h2b (from f31a9dc; 252 OK; matched timing 0.253/0.183 s vs H3s4 0.176/0.220 s); co-lead measuring vs f31a9dc |
 | WI-4.7 POST /plans service-side perf (X15) | builder | worktree run/wt-s4-perf from 81e805d; store/history/api | X15 | profiled: service side 0.01-0.05 s; planner 0.27-0.73 s at largest (load 5-6). No s4-perf commit. D26: identity memo (patch run/s4-perf-planner-state-memo.patch, 0.76->0.60 s, 0 diffs/270 calls) on main after H1s4 KEEP; H3s4 cap/prune (builder) |
 | H3s4 shared closing-set searches by state, newest first, pair-local prune (no cap) | builder | s4-h3 | X17, X15 | KEEP cca2255 vs H1s4 (5 seeds, 20/20 load-eligible): std 102.54M->98.35M (-4.08%), shared 124.02M->117.71M (-5.09%), stag 114.45M->109.88M (-3.99%), int 151.12M->144.98M (-4.06%); 0 viol.; max plan 0.738 s; merged 8afb2dc (planner == cca2255, lead-checked; 251 OK) |
 | WI-4.5/4.6 probes, final gate | verifier | outside repo | X0-X18 | coverage-s4.md being prepared |
 
 ## Open requests
 - builder: D25a done f31a9dc (251 OK); quarter-loss breakdown of H3s4 -> H4s4 proposal (no build until lead's go)
-- designer: port H2s4 onto f31a9dc (s4-h2b), matched timing, post sha
-- co-lead: next H2s4b (designer port onto H3s4 merge) vs merge sha
+- designer: idle until H2s4b verdict
+- co-lead: H2s4b e8a8d91 vs f31a9dc (screen, then 5 seeds)
 - verifier: X5-X7, X12 covered (timeline 26/26 + oracle); X18 static 6/6 (Docker build + dashboard in gate); probe_s4_accepted (X16/X11) 9/9 PASS on 81e805d
 - auditor: coverage done (X19 retry contract added)
 
