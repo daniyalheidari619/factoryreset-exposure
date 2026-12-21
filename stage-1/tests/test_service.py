@@ -383,7 +383,9 @@ class ExposureListTests(Base):
         self.ok(self.node.call("GET", "/exposures?limit=500", OPS), 200)
         self.code(self.node.call("GET", "/exposures?deployment_id=zz", OPS), 404, "not_found")
         self.code(self.node.call("GET", "/exposures?deployment_id=d2", "tok-t1"), 404, "not_found")
-        self.code(self.node.call("GET", "/exposures?deployment_id=zz&limit=0", OPS), 404, "not_found")
+        self.code(self.node.call("GET", "/exposures?deployment_id=zz&limit=0", OPS), 422, "validation_failed")
+        self.code(self.node.call("GET", "/exposures?deployment_id=a%20b", OPS), 422, "validation_failed")
+        self.code(self.node.call("GET", "/exposures?deployment_id=", OPS), 422, "validation_failed")
 
 
 class IdempotencyTests(Base):

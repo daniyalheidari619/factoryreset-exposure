@@ -260,4 +260,7 @@ def parse_exposure_query(query):
         if len(parts) != 2 or not all(IDENT.fullmatch(p) for p in parts):
             raise Invalid("after must be <deployment_id>/<advisory_id>")
         after = (parts[0], parts[1])
-    return query.get("deployment_id", [None])[0], int(limit), after
+    dep_id = query.get("deployment_id", [None])[0]
+    if dep_id is not None and not IDENT.fullmatch(dep_id):
+        raise Invalid("deployment_id is not an id")
+    return dep_id, int(limit), after

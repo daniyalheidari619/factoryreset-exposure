@@ -171,12 +171,11 @@ class Service:
         caller = self._authenticate(route, headers)
         query = parse_qs(url.query, keep_blank_values=True)
         team_id = caller[5:] if caller.startswith("team:") else None
-        named = query.get("deployment_id", [None])[0]
-        if named is not None:
-            found = self.store.deployments.get(named)
+        dep_id, limit, after = validation.parse_exposure_query(query)
+        if dep_id is not None:
+            found = self.store.deployments.get(dep_id)
             if found is None or (team_id is not None and found["team_id"] != team_id):
                 raise Refused(404, "not_found", "no such deployment")
-        dep_id, limit, after = validation.parse_exposure_query(query)
         listed, more = self.store.exposure_page(team_id, dep_id, after, limit)
         return 200, {"exposures": listed, "has_more": more}
 
