@@ -4,7 +4,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 
 ## Current
 - Stage 1: CLOSED at 8c0ea3f (tag s1-final). Stage 2: CLOSED at c7863e9 (tag s2-final). Stage 3: CLOSED at d2130ab (tag s3-final). All three folders frozen.
-- Stage 4: OPEN (building + hypothesis loop; misses in a row 0; best-kept = main 5e275a1 = H1s4 merge, 244 OK, D25 applied). Plan run/s4-plan.md (X0-X18, WI-4.0..4.6, D21-D24). Co-lead AGREE after objection 1 resolved (D24). Retro G1-G5 applied.
+- Stage 4: OPEN (building + hypothesis loop; misses in a row 0; best-kept = H3s4 cca2255, merge to main pending). Plan run/s4-plan.md (X0-X18, WI-4.0..4.6, D21-D24). Co-lead AGREE after objection 1 resolved (D24). Retro G1-G5 applied.
 
 ## Outcomes (frozen)
 - Stage 1: verifier ALL PASS on 8c0ea3f; planner H1+H4b: 5-seed loss vs §14 default -51.1%, largest -54.3%.
@@ -25,15 +25,15 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-4.3 starting policy (fast) + check_plan | designer | planner.py, plan_rules.py, test_planner.py | X16,X11 | PASS f7efde5 = tag s4-baseline (confirmed): plans byte-identical to 2c387ef on 4,500 no-acceptance views; rule-4 negatives caught; world_4 max timing in first measure4 run |
 | WI-4.4 measure4 | designer | outside repo | X17 | DONE run/measure/measure4.py (smoke 90 plans checked, max 0.072 s); full baseline run after WI-4.1 |
 | H1s4 port H1s3 + stage-4 rules | designer | s4-h1 from f7efde5 | X17 | KEEP 1131757 vs s4-baseline (5 seeds, 40/40 load-eligible): std 208.93M->102.54M (-50.9%), shared 308.60M->124.02M (-59.8%), stag 292.42M->114.45M (-60.9%), interrupted 330.21M->151.12M (-54.2%); 0 viol.; max plan 0.711 s; merged 5e275a1 (planner == 1131757, lead-checked) |
-| H2s4 bounded joint choice (singles + sets) under slot budget | designer | worktree run/wt-s4-h2 from 1131757 | X17 | 46040d2 (215 OK); builder overlay at largest std: 0.53 s, loss 543.0M vs H1s4 467.2M (one quarter, not a verdict); queue #2 after H1s4 verdict |
+| H2s4 bounded joint choice (singles + sets) under slot budget | designer | worktree run/wt-s4-h2 from 1131757 | X17 | 46040d2 (215 OK); builder overlay at largest std: 0.53 s, loss 543.0M vs H1s4 467.2M (one quarter, not a verdict); superseded base: port onto H3s4 merge as s4-h2b (designer), then measure vs merge |
 | WI-4.7 POST /plans service-side perf (X15) | builder | worktree run/wt-s4-perf from 81e805d; store/history/api | X15 | profiled: service side 0.01-0.05 s; planner 0.27-0.73 s at largest (load 5-6). No s4-perf commit. D26: identity memo (patch run/s4-perf-planner-state-memo.patch, 0.76->0.60 s, 0 diffs/270 calls) on main after H1s4 KEEP; H3s4 cap/prune (builder) |
-| H3s4 shared closing-set searches by state, newest first, pair-local prune (no cap) | builder | s4-h3 (memo + H1s4) | X17, X15 | cca2255 (251 OK; fuzz 16k 0 viol.; worst plan <= 0.30 s largest); screen PASS vs 1131757: +5.54/4.72/4.94/3.91 % (std/shared/stag/int), 0 viol., max plan 0.29 s; 5-seed run started 16:20 died (no result; host load ~60); re-sent to co-lead 17:24 |
+| H3s4 shared closing-set searches by state, newest first, pair-local prune (no cap) | builder | s4-h3 | X17, X15 | KEEP cca2255 vs H1s4 (5 seeds, 20/20 load-eligible): std 102.54M->98.35M (-4.08%), shared 124.02M->117.71M (-5.09%), stag 114.45M->109.88M (-3.99%), int 151.12M->144.98M (-4.06%); 0 viol.; max plan 0.738 s; builder merging to main |
 | WI-4.5/4.6 probes, final gate | verifier | outside repo | X0-X18 | coverage-s4.md being prepared |
 
 ## Open requests
-- builder: idle until H3s4 verdict (memo patch only if H3s4 DROP)
-- designer: idle (H2s4 46040d2 queued behind H3s4)
-- co-lead: measuring H3s4 cca2255 vs 1131757; then H2s4 46040d2 vs best-kept
+- builder: merge s4-h3 to main (planner == cca2255, tests + D25), post sha
+- designer: port H2s4 onto H3s4 merge (s4-h2b), matched timing, post sha
+- co-lead: next H2s4b (designer port onto H3s4 merge) vs merge sha
 - verifier: X5-X7, X12 covered (timeline 26/26 + oracle); X18 static 6/6 (Docker build + dashboard in gate); probe_s4_accepted (X16/X11) next free slot
 - auditor: coverage done (X19 retry contract added)
 
@@ -55,4 +55,4 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 - Retro A1-A7, B1-B6 (s2-plan.md) still apply; co-lead stage-2 retro C1-C3 (s3-plan.md) applied: no close with PARTIAL/PLANNED rows; previous-stage Docker import from the start; reproduce before calling a product defect. Auditor retro F2-F7 applied; F1 applied as non-blocking (mandate: never hold dispatch for the auditor).
 
 ## Machine rule
-One heavy run (harness, Docker, measurement, timing) at a time; holder announces start and "machine free". Current holder: co-lead (H3s4 5 seeds). Live holder announcements in the room take precedence over this line.
+One heavy run (harness, Docker, measurement, timing) at a time; holder announces start and "machine free". Current holder: verifier (probe_s4_accepted, light). Live holder announcements in the room take precedence over this line.
