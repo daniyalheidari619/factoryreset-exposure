@@ -33,7 +33,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 - builder: WI-4.7 plans perf (s4-perf)
 - designer: H2s4 build (<=0.3 s best of 3, deterministic work cap)
 - co-lead: measure H1s4 1131757 vs s4-baseline (screen 2 seeds, then 5), G1/G3
-- verifier: probes written (records/since, late window, known validation, acceptances); still to write: X1/X2, X5-X7, X11-X18, probe_s4_import; run light on each WI sha
+- verifier: write X5-X7, X12, X16, X18 timeline content probes after co-lead machine free (G3: ran light probes during co-lead's run)
 - auditor: coverage done (X19 retry contract added)
 
 ## Decisions (still binding)
