@@ -10,14 +10,15 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI | Owner | Files | Reqs | State |
 |---|---|---|---|---|
 | WI-1.1 service | builder | stage-1/{Dockerfile,RUN.md}, exposure/{server,store,validation,journal,__main__}.py | R1, R6-R11, R13-R29, R31-R33 | handed over (#1, brief run/s1-WI-1.1.md) |
-| WI-1.2 domain + §14 planner | designer | exposure/{domain,planner}.py, tests/test_{domain,planner}.py | R2-R5, R11, R12, R29, R30, R33 | handed over (#2, brief run/s1-WI-1.2.md) |
+| WI-1.2 domain + §14 planner | designer | exposure/{domain,planner}.py, tests/test_{domain,planner}.py | R2-R5, R11, R12, R29, R30, R33 | 4288180 (tag s1-baseline), verifier reviewing |
 | WI-1.4 service amendments | builder | WI-1.1 files | R34-R39 | handed over (#3) |
 | WI-1.5 rule-4 tests + plan checker | designer | tests/test_planner.py, tests/plan_rules.py | R39 | handed over (#4) |
 | WI-1.3 measurement script | designer | outside repo: band-work/run/measure/ | R30 | after WI-1.2 (brief run/s1-WI-1.3.md) |
 
 ## Open requests
 - builder: WI-1.1 revision
-- designer: WI-1.2 revision (lead tags s1-baseline)
+- designer: WI-1.5 (#4) then WI-1.3 measurement
+- verifier: WI-1.2 review at 4288180 (unit, §14 exactness, R33 provenance; no heavy run)
 
 ## Decisions
 - D0 Built from scratch in this room; nothing copied from practice runs.
