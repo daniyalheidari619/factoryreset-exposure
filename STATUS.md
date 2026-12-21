@@ -4,7 +4,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 
 ## Current
 - Stage 1: CLOSED at 8c0ea3f (tag s1-final). stage-1/ is frozen.
-- Stage 2: OPEN (hypothesis loop). Main 232ed4e (H2s2+H4s2 kept, best). Misses in a row: 1 (H5s2). One more miss ends the loop. Plan: band-work/run/s2-plan.md (T0-T25; T20-T25 auditor, run/s2-amendments.md). Stages 3-4: specs not opened.
+- Stage 2: OPEN (final gate). Loop ended (H5s2, H6s2 misses). Final candidate = main c90d3e8 (planner = 232ed4e H2s2+H4s2; export fix). vs s2-baseline: default 58.76M->22.96M (-60.9%), largest 180.54M->58.13M (-67.8%). Plan: band-work/run/s2-plan.md (T0-T25; T20-T25 auditor, run/s2-amendments.md). Stages 3-4: specs not opened.
 
 ## Outcomes (frozen)
 - Stage 1: verifier ALL PASS on 8c0ea3f (unit 70, HTTP 117/117, kill -9, 50 in flight worst 0.106 s,
@@ -32,7 +32,8 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 ## Open requests
 - builder: WI-2.4 sha (tag s2-baseline)
 - designer: idle until H5s2 verdict
-- co-lead: H6s2 9229b98 screen vs 232ed4e (miss ends the loop)
+- verifier: FINAL stage-2 gate on c90d3e8
+- auditor: riskiest stage-2 requirements for the gate
 - builder: review designer's route seam 7376281
 - verifier: T20-T25 probes + coverage-s2.md update; final stage-2 gate on the final main (after WI-2.6 + hypothesis loop) on the WI-2.4 sha (plans, stage-1 import, R1-R39, kill -9, xfer, refusal replay, load, network none, harness)
 - verifier: run/verify/coverage-s2.md created (all PLANNED); stage-2 probes per WI as they land (stage-1 closeout R5 tiers / R15 nested / R7 --network none: PASS read-only on s1-final, probe_closeout.py; no stage-1 gaps)
@@ -46,6 +47,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
   stop after 2 misses in a row; author never judges its own hypothesis (co-lead measures).
 - Work in worktrees for hypotheses; lead merges kept branches with --no-ff.
 
+- D14 Stage-2 loop stopped after 2 misses (H5s2 -1.0%/-2.0%, H6s2 -1.25%/+3.7%). Kept: H1s2 -> superseded by H2s2, H4s2. Dropped: H3s2, H5s2, H6s2.
 - D13 T17 (stage-2 starting policy) is a baseline, not a requirement: reference equality applies only to s2-baseline (PASS 0a541f7). Hypothesis and final planners are judged by check_plan (rule 3/4, D8) and measured loss (T18).
 - D12 (revised) Stage-1 import replay must be byte-identical to what the s1-final service sent (spec: "A response completed before the export is repeated exactly as it was."). Stage-1 serialization is deterministic, so stage-2 re-serializes imported stage-1 bodies in s1-final's field order/separators. WI-2.6 builder, after WI-2.4; verifier compares bytes from a live s1-final container.
 - D11 Stage-2 dispatched after co-lead's only objection (T9 wren: numeric identifier is NEWER than alphanumeric, spec §wren) was fixed in writing.
