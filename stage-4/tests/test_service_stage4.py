@@ -353,6 +353,110 @@ class StageThreeImportTests(Stage4):
                                                 {"day": 13, "severity": 10}), 200)["advisory"]["amended_day"], 13)
 
 
+class RetryTests(Stage4):
+    """§12 for the new endpoints: amendments, withdrawals and acceptances."""
+
+    CASES = {
+        "amendment": ("/advisories/A1/amendments", FEED, {"day": 2, "severity": 10}),
+        "acceptance": ("/acceptances", "tok-t1", {"deployment_id": "d1", "advisory_id": "A1",
+                                                    "until": 40, "day": 2}),
+        "withdrawal": ("/advisories/A1/withdrawal", FEED, {"day": 3}),    # last: it ends A1
+    }
+
+    def setUp(self):
+        super().setUp()
+        self.libz_released()
+        self.scan(0, LIBZ)
+
+    def send(self, node, path, token, body, key):
+        """(status, response bytes) of one POST, straight from the service."""
+        headers = {"Authorization": f"Bearer {token}"}
+        if key is not None:
+            headers["Idempotency-Key"] = key
+        return node.service.handle("POST", path, headers, json.dumps(body).encode())
+
+    def restart(self):
+        self.node.stop()
+        self.node = Node(self.dir.name)
+
+    def test_a_missing_or_invalid_key_is_422_and_changes_nothing(self):
+        for name, (path, token, body) in self.CASES.items():
+            before = self.node.call("GET", "/advisories/A1", OPS)
+            for key in (None, "", "k" * 201):
+                status, text = self.send(self.node, path, token, body, key)
+                self.assertEqual(status, 422, (name, key))
+                self.assertIn(b"validation_failed", text)
+            self.assertEqual(self.node.call("GET", "/advisories/A1", OPS), before, name)
+            self.assertEqual(exposures(self, "")[0]["accepted_until"], None, name)
+
+    def today(self):
+        return self.node.service.store.day
+
+    def test_a_repeat_replays_the_first_response_byte_for_byte_also_after_a_restart(self):
+        for name, (path, token, body) in self.CASES.items():
+            body = {**body, "day": self.today()}
+            first = self.send(self.node, path, token, body, "key-" + name)
+            self.assertIn(first[0], (200, 201), name)
+            self.move_to(self.today() + 5)
+            self.assertEqual(self.send(self.node, path, token, body, "key-" + name), first, name)
+            self.restart()
+            self.assertEqual(self.send(self.node, path, token, body, "key-" + name), first, name)
+
+    def test_a_stored_refusal_is_replayed_even_when_the_world_has_changed(self):
+        # a withdrawal and an amendment of an advisory that is published later
+        for path, body in (("/advisories/A9/withdrawal", {"day": 5}),
+                           ("/advisories/A9/amendments", {"day": 5, "severity": 3})):
+            first = self.send(self.node, path, FEED, body, "k-" + path)
+            self.assertEqual(first[0], 404)
+        self.ok(self.node.post("/advisories", FEED, {**A1, "advisory_id": "A9", "day": 5}), 201)
+        self.scan(7, SAFE)
+        for path, body in (("/advisories/A9/withdrawal", {"day": 5}),
+                           ("/advisories/A9/amendments", {"day": 5, "severity": 3})):
+            again = self.send(self.node, path, FEED, body, "k-" + path)
+            self.assertEqual(again[0], 404, path)
+            self.restart()
+            self.assertEqual(self.send(self.node, path, FEED, body, "k-" + path)[0], 404)
+        # an acceptance refused for lack of an exposure, repeated once there is one
+        body = {"deployment_id": "d3", "advisory_id": "A1", "until": 30, "day": 7}
+        first = self.send(self.node, "/acceptances", "tok-t1", body, "acc-refused")
+        self.assertEqual(first[0], 409)
+        self.scan(7, LIBZ, deployment="d3")
+        self.assertEqual(self.send(self.node, "/acceptances", "tok-t1", body, "acc-refused"), first)
+        # and the same for a deployment that is not the team's
+        other = {"deployment_id": "d2", "advisory_id": "A1", "until": 30, "day": 7}
+        self.assertEqual(self.send(self.node, "/acceptances", "tok-t1", other, "acc-404")[0], 404)
+
+    def test_the_same_key_with_another_body_or_path_is_409_key_reuse(self):
+        for name, (path, token, body) in self.CASES.items():
+            body = {**body, "day": self.today()}
+            self.assertIn(self.send(self.node, path, token, body, "reuse-" + name)[0], (200, 201))
+            self.assertIn(b"idempotency_key_reuse", self.send(
+                self.node, path, token, {**body, "day": body["day"] + 1}, "reuse-" + name)[1], name)
+            other, other_token, other_body = {
+                "amendment": ("/advisories/A1/withdrawal", FEED, {"day": body["day"]}),
+                "acceptance": ("/freezes", "tok-t1", {"deployment_id": "d1", "from": 5, "until": 6,
+                                                      "day": body["day"]}),
+                "withdrawal": ("/advisories/A1/amendments", FEED,
+                               {"day": body["day"], "severity": 1})}[name]
+            self.assertIn(b"idempotency_key_reuse", self.send(
+                self.node, other, other_token, other_body, "reuse-" + name)[1], name)
+        self.assertIn(b"idempotency_key_reuse", self.send(          # a refusal's key, too
+            self.node, "/advisories/A9/withdrawal", FEED, {"day": 5}, "reuse-withdrawal")[1])
+
+    def test_a_repeat_is_recognised_before_stale_time_and_before_withdrawn(self):
+        first = self.send(self.node, "/advisories/A1/withdrawal", FEED, {"day": 3}, "w1")
+        self.assertEqual(first[0], 200)
+        self.move_to(9)
+        self.assertEqual(self.send(self.node, "/advisories/A1/withdrawal", FEED, {"day": 3}, "w1"),
+                         first)                                  # not 409 stale_time, not withdrawn
+        self.assertIn(b"withdrawn", self.send(self.node, "/advisories/A1/withdrawal", FEED,
+                                              {"day": 9}, "w2")[1])
+        stale = self.send(self.node, "/advisories/A1/amendments", FEED, {"day": 4, "severity": 1}, "s1")
+        self.assertIn(b"stale_time", stale[1])
+        self.assertEqual(self.send(self.node, "/advisories/A1/amendments", FEED,
+                                   {"day": 4, "severity": 1}, "s1"), stale)       # a refusal replays
+
+
 class RoundTripTests(Stage4):
     def play(self):
         self.libz_released()
