@@ -19,7 +19,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
   Dropped: H2s3 (time), H3s3 (standard +2.93%); H4s3 e10932e not measured (stop rule, D19). Plan/briefs: band-work/run/s3-*.md.
 
 ## Work items (stage 4)
-| WI-4.0 copy s3-final -> stage-4/ | builder | stage-4/ | - | dispatched |
+| WI-4.0 copy s3-final -> stage-4/ | builder | stage-4/ | - | DONE 7ccb42c (blobs identical to s3-final stage-3, lead-checked) |
 | WI-4.1 moment timeline core | builder | store/history/domain/journal/transfer/api/validation | X5-X9,X12-X15 | dispatched |
 | WI-4.2 revisions + acceptances modules | designer | revisions.py, acceptances.py + tests | X1-X4,X10,X11 | dispatched |
 | WI-4.3 starting policy (fast) + check_plan | designer | planner.py, plan_rules.py, test_planner.py | X16,X11 | after WI-4.2 |
@@ -27,9 +27,9 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-4.5/4.6 probes, final gate | verifier | outside repo | X0-X18 | coverage-s4.md being prepared |
 
 ## Open requests
-- builder: WI-4.0 copy sha, then WI-4.1 commits
+- builder: WI-4.1 commits
 - designer: WI-4.2 sha, then WI-4.3 (tag s4-baseline), WI-4.4 measure4
-- verifier: write X probes now (spec-based); light runs on each WI sha; coverage-s4.md
+- verifier: probes written (records/since, late window, known validation, acceptances); still to write: X1/X2, X5-X7, X11-X18, probe_s4_import; run light on each WI sha
 - auditor: coverage check of s4-plan (non-blocking)
 
 ## Decisions (still binding)
