@@ -4,7 +4,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 
 ## Current
 - Stage 1: CLOSED at 8c0ea3f (tag s1-final). Stage 2: CLOSED at c7863e9 (tag s2-final). Stage 3: CLOSED at d2130ab (tag s3-final). All three folders frozen.
-- Stage 4: OPENING (spec being read; plan to co-lead/auditor next). Retro G1-G5 (run/s3-retro.md) applied at stage-4 start.
+- Stage 4: OPEN (planning). Plan run/s4-plan.md (X0-X18, WI-4.0..4.6). Waiting for co-lead AGREE before dispatch. Retro G1-G5 applied (in plan).
 
 ## Outcomes (frozen)
 - Stage 1: verifier ALL PASS on 8c0ea3f; planner H1+H4b: 5-seed loss vs §14 default -51.1%, largest -54.3%.
@@ -19,12 +19,20 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
   Dropped: H2s3 (time), H3s3 (standard +2.93%); H4s3 e10932e not measured (stop rule, D19). Plan/briefs: band-work/run/s3-*.md.
 
 ## Work items (stage 4)
-(none yet)
+| WI-4.0 copy s3-final -> stage-4/ | builder | stage-4/ | - | after AGREE |
+| WI-4.1 moment timeline core | builder | store/history/domain/journal/transfer/api/validation | X5-X9,X12-X15 | after AGREE |
+| WI-4.2 revisions + acceptances modules | designer | revisions.py, acceptances.py + tests | X1-X4,X10,X11 | after AGREE |
+| WI-4.3 starting policy (fast) + check_plan | designer | planner.py, plan_rules.py, test_planner.py | X16,X11 | after WI-4.2 |
+| WI-4.4 measure4 | designer | outside repo | X17 | after WI-4.3 |
+| WI-4.5/4.6 probes, final gate | verifier | outside repo | X0-X18 | coverage-s4.md being prepared |
 
 ## Open requests
-- lead: stage-4 plan -> co-lead (AGREE) + auditor (coverage)
+- co-lead: AGREE/objections on run/s4-plan.md
+- auditor: coverage check of s4-plan (non-blocking)
+- verifier: coverage-s4.md skeleton (X rows + inherited R/T/V/W, gates, s1/s2/s3 imports)
 
 ## Decisions (still binding)
+- Retro G1-G5 (run/s3-retro.md) applied from stage 4: all five adopted (G2 not applied retroactively to stage 3: its gate already passed on a frozen sha).
 - D20a Load comes from another project's video render (not ours, not stopped), so < 4 may never occur: timing runs start at 1-min load <= 8 (= cores), recorded per run; a >1 s request during recorded load > 8 is re-run once at <= 8 (final); >1 s at <= 8 is FAIL.
 - D20 Gate stays on d2130ab: builder could not reproduce the 1.03 s (CPU worst 0.29 s; Docker 2 CPU max 0.209 s x20; host load 20-24 from an unrelated render). Timing gates run on a quiet host (8 cores, 1-min load < 4, recorded); a re-run on a quiet host is the verdict; the loaded 1.03 s run stays on record next to it.
 - D19 Stop rule reached (H2s3 DROP on time, H3s3 DROP on standard +2.93 %); a time-gate DROP counts as a miss (recorded at the time as miss 1). H4s3 (fast H2s3) was not measured. Final planner = H1s3. The frozen final sha is the STATUS commit naming it; its stage-1/2/3 trees equal e316143's; later STATUS-only commits do not touch stage folders and do not reopen the gate.
