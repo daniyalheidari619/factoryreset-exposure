@@ -4,7 +4,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 
 ## Current
 - Stage 1: CLOSED at 8c0ea3f (tag s1-final). Stage 2: CLOSED at c7863e9 (tag s2-final). Stage 3: CLOSED at d2130ab (tag s3-final). All three folders frozen.
-- Stage 4: OPEN (building). Plan run/s4-plan.md (X0-X18, WI-4.0..4.6, D21-D24). Co-lead AGREE after objection 1 resolved (D24). Retro G1-G5 applied.
+- Stage 4: OPEN (building + hypothesis loop; misses in a row 0; best-kept H1s4 1131757, merge pending). Plan run/s4-plan.md (X0-X18, WI-4.0..4.6, D21-D24). Co-lead AGREE after objection 1 resolved (D24). Retro G1-G5 applied.
 
 ## Outcomes (frozen)
 - Stage 1: verifier ALL PASS on 8c0ea3f; planner H1+H4b: 5-seed loss vs §14 default -51.1%, largest -54.3%.
@@ -24,16 +24,16 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-4.2 revisions + acceptances modules | designer | revisions.py, acceptances.py + tests | X1-X4,X10,X11 | PASS d0d3fc9 module level (oracle_s4_modules 48/48); per-ecosystem amendment ranges -> WI-4.1 route probes |
 | WI-4.3 starting policy (fast) + check_plan | designer | planner.py, plan_rules.py, test_planner.py | X16,X11 | PASS f7efde5 = tag s4-baseline (confirmed): plans byte-identical to 2c387ef on 4,500 no-acceptance views; rule-4 negatives caught; world_4 max timing in first measure4 run |
 | WI-4.4 measure4 | designer | outside repo | X17 | DONE run/measure/measure4.py (smoke 90 plans checked, max 0.072 s); full baseline run after WI-4.1 |
-| H1s4 port H1s3 + stage-4 rules | designer | worktree run/wt-s4-h1 from f7efde5 | X17 | 1131757 (214 OK; max plan 0.159 s); screen PASS (2 seeds): -40.9 % std, -55.1 % shared, -53.6 % stag, -51.3 % interrupted; 0 violations; max plan 0.905 s (risk); 5-seed run in progress |
+| H1s4 port H1s3 + stage-4 rules | designer | s4-h1 from f7efde5 | X17 | KEEP 1131757 vs s4-baseline (5 seeds, 40/40 load-eligible): std 208.93M->102.54M (-50.9%), shared 308.60M->124.02M (-59.8%), stag 292.42M->114.45M (-60.9%), interrupted 330.21M->151.12M (-54.2%); 0 viol.; max plan 0.711 s; designer merging to main + D25 |
 | H2s4 bounded joint choice (singles + sets) under slot budget | designer | worktree run/wt-s4-h2 from 1131757 | X17 | 46040d2 (215 OK); builder overlay at largest std: 0.53 s, loss 543.0M vs H1s4 467.2M (one quarter, not a verdict); queue #2 after H1s4 verdict |
 | WI-4.7 POST /plans service-side perf (X15) | builder | worktree run/wt-s4-perf from 81e805d; store/history/api | X15 | profiled: service side 0.01-0.05 s; planner 0.27-0.73 s at largest (load 5-6). No s4-perf commit. D26: identity memo (patch run/s4-perf-planner-state-memo.patch, 0.76->0.60 s, 0 diffs/270 calls) on main after H1s4 KEEP; H3s4 cap/prune (builder) |
 | H3s4 shared closing-set searches by state, newest first, pair-local prune (no cap) | builder | s4-h3 (memo + H1s4) | X17, X15 | cca2255 (251 OK; fuzz 16k 0 viol.; worst plan <= 0.30 s largest); queue #1 after H1s4 verdict |
 | WI-4.5/4.6 probes, final gate | verifier | outside repo | X0-X18 | coverage-s4.md being prepared |
 
 ## Open requests
-- builder: idle until verdicts (memo patch only if H3s4 DROP and H1s4 KEEP)
-- designer: H2s4 build (<=0.3 s best of 3, deterministic work cap)
-- co-lead: H1s4 5-seed verdict; then H3s4 cca2255, then H2s4 46040d2 (vs 1131757 if H1s4 KEEP, else vs s4-baseline)
+- builder: idle until H3s4 verdict (memo patch only if H3s4 DROP)
+- designer: merge s4-h1 to main (--no-ff) + D25 budget test; post sha
+- co-lead: measuring H3s4 cca2255 vs 1131757; then H2s4 46040d2 vs best-kept
 - verifier: write X5-X7, X12, X16, X18 timeline content probes after co-lead machine free (G3: ran light probes during co-lead's run)
 - auditor: coverage done (X19 retry contract added)
 
