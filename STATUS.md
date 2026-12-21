@@ -16,11 +16,11 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-1.3 measurement script | designer | outside repo: band-work/run/measure/ | R30 | DONE: run/measure/measure.py (5 seeds × default + largest; check_plan pinned at 6e78396) |
 | H1 rank by closed weight | builder | worktree run/wt-s1-h1, planner.py | R30 | KEEP a9a527d, merged: default 71.74M→39.00M (-45.6%), largest 228.38M→121.72M (-46.7%), 0 failures |
 | H2 next-window horizon score (on H1) | builder | worktree run/wt-s1-h2, planner.py | R30 | DROP 3349ec0: screen vs H1 default +14.0% loss, largest +15.8% |
-| H4 future-proof version choice (on H2) | builder | worktree run/wt-s1-h4, planner.py | R30 | 1738685 sits on dropped H2 -> builder rebases its version choice onto H1 (branch s1-h4b) |
+| H4 future-proof version choice (on H2) | builder | worktree run/wt-s1-h4, planner.py | R30 | superseded by H4b 8921ee8 (branch s1-h4b, on H1); queued after H3. Timing median 0.17 s (H1 0.14 s) |
 | H3 expected exploitation via likelihood (on H1) | designer | worktree run/wt-s1-h3, planner.py + view seam | R30 | 0105d72 (branch s1-h3, on H1; view seam store.py:265-268); queued for co-lead after H4 |
 
 ## Open requests
-- builder: H4b = H4 version choice on H1 (no H2 ranking); then quiet timing of H1/H3/H4b
+- builder: idle (next hypothesis alternates to designer)
 - co-lead: H2 3349ec0, then H4 1738685, then H3 0105d72 (screen seeds 1,2 first)
 - designer: add max POST /plans latency field to measure.py (no loss-logic change)
 - designer: WI-1.3 measurement script
@@ -36,4 +36,4 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 - D7 Builder takes H1 and H2 back to back because the designer is busy on WI-1.3 (keeps both seats busy); designer takes H3.
 
 ## Machine rule
-One heavy run (harness, Docker, measurement, timing) at a time; holder announces start and "machine free". Current holder: CO-LEAD (H3 screen). Then builder quiet timing.
+One heavy run (harness, Docker, measurement, timing) at a time; holder announces start and "machine free". Current holder: CO-LEAD (H3 screen). Then verifier light probes, then co-lead H4b screen.
