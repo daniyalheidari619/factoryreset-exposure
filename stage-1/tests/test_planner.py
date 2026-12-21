@@ -62,7 +62,7 @@ class PlannerTests(unittest.TestCase):
             result,
             [
                 {"deployment_id": "d1", "package": "lib", "version": "2.0.0"},
-                {"deployment_id": "d2", "package": "lib", "version": "1.1.0"},
+                {"deployment_id": "d2", "package": "lib", "version": "2.0.0"},
             ],
         )
         self.assertNotIn("tool", [upgrade["package"] for upgrade in result])
@@ -101,10 +101,11 @@ class PlannerTests(unittest.TestCase):
         self.assertEqual(len(pairs), len(set(pairs)))
         self.assertEqual(len(result), 2)
 
-    def test_selects_oldest_newer_release_outside_this_advisory(self):
+    def test_selects_a_release_outside_every_known_range_of_the_package(self):
         view = _view()
         result = plan_upgrades(7, 2, view)
-        self.assertEqual(result[1]["version"], "1.1.0")
+        # 1.1.0 closes A1 for d2 but lies inside A2's range; 2.0.0 lies inside none.
+        self.assertEqual(result[1]["version"], "2.0.0")
 
     def test_skips_exposures_without_any_closing_release(self):
         view = _view()
@@ -113,7 +114,7 @@ class PlannerTests(unittest.TestCase):
             plan_upgrades(7, 10, view),
             [
                 {"deployment_id": "d1", "package": "lib", "version": "2.0.0"},
-                {"deployment_id": "d2", "package": "lib", "version": "1.1.0"},
+                {"deployment_id": "d2", "package": "lib", "version": "2.0.0"},
             ],
         )
 
@@ -148,11 +149,11 @@ class PlannerTests(unittest.TestCase):
             plan_upgrades(0, 10, tie_view),
             [
                 {"deployment_id": "d1", "package": "p", "version": "3.0.0"},
-                {"deployment_id": "d2", "package": "p", "version": "2.0.0"},
+                {"deployment_id": "d2", "package": "p", "version": "3.0.0"},
             ],
         )
 
-    def test_uses_oldest_version_after_multiple_ranges(self):
+    def test_uses_the_newest_version_after_multiple_ranges(self):
         view = {
             "deployments": {
                 "d": {"criticality": 1, "windows": {0}, "packages": {"p": (1, 0, 0)}}
@@ -170,7 +171,7 @@ class PlannerTests(unittest.TestCase):
         }
         self.assertEqual(
             plan_upgrades(0, 1, view),
-            [{"deployment_id": "d", "package": "p", "version": "1.2.0"}],
+            [{"deployment_id": "d", "package": "p", "version": "2.0.0"}],
         )
 
     def test_rule_checker_accepts_the_baseline_plan(self):
@@ -303,7 +304,9 @@ def _brute_best(view, pair, day):
                            view["advisories"][e["advisory_id"]]["severity"],
                            view["advisories"][e["advisory_id"]]["exploited_day"],
                            e["fix_by"], day) for e in closed)
-        key = (score, len(closed), -index)
+        known = any(inside(version, a["ranges"]) for a in view["advisories"].values()
+                    if a["package"] == package)
+        key = (score, not known, len(closed), index)
         if best is None or key > best[0]:
             best = (key, version)
     return best
@@ -315,7 +318,10 @@ class ClosedWeightTests(unittest.TestCase):
             [(1, 0, 0), (1, 1, 0), (1, 2, 0), (2, 0, 0)],
             {"X": ([((1, 0, 0), (1, 1, 0))], 90), "Y": ([((1, 0, 0), (1, 2, 0))], 40)})
         self.assertEqual(plan_upgrades(0, 1, view),
-                         [{"deployment_id": "d", "package": "p", "version": "1.2.0"}])
+                         [{"deployment_id": "d", "package": "p", "version": "2.0.0"}])
+        # 1.1.0 would close only X (weight 90 < 130): never chosen over a version closing both.
+        view["releases"]["p"].remove((2, 0, 0))
+        self.assertEqual(plan_upgrades(0, 1, view)[0]["version"], "1.2.0")
 
     def test_prefers_the_larger_closed_weight_over_the_oldest_closing_version(self):
         # 1.1.0 closes X (weight 50); 1.2.0 reopens nothing but closes only Y; Y is heavier.
@@ -325,16 +331,24 @@ class ClosedWeightTests(unittest.TestCase):
              "Y": ([((1, 0, 0), (1, 1, 0)), ((1, 1, 0), (1, 2, 0))], 80)})
         self.assertEqual(plan_upgrades(0, 1, view)[0]["version"], "1.2.0")
 
-    def test_equal_weight_prefers_fewer_open_advisories_then_the_oldest_version(self):
+    def test_equal_weight_prefers_fewer_open_advisories_then_the_newest_version(self):
         view = _single(
             [(1, 0, 0), (1, 1, 0), (1, 2, 0), (1, 3, 0)],
             {"X": ([((1, 0, 0), (1, 1, 0))], 10),
              "Z": ([((1, 1, 0), (1, 2, 0))], 0)})
-        # 1.1.0 closes X, leaves Z; 1.2.0 and 1.3.0 close both: same weight, none open.
-        self.assertEqual(plan_upgrades(0, 1, view)[0]["version"], "1.2.0")
+        # 1.1.0 closes X (weight 10) and lies inside Z; 1.2.0 and 1.3.0 close X and Z: the newest.
+        self.assertEqual(plan_upgrades(0, 1, view)[0]["version"], "1.3.0")
         view = _single([(1, 0, 0), (1, 1, 0), (1, 2, 0)],
                        {"X": ([((1, 0, 0), (1, 1, 0))], 10)})
-        self.assertEqual(plan_upgrades(0, 1, view)[0]["version"], "1.1.0")
+        self.assertEqual(plan_upgrades(0, 1, view)[0]["version"], "1.2.0")
+
+    def test_avoids_versions_inside_a_known_range_that_is_not_open_on_the_pair(self):
+        view = _single(
+            [(1, 0, 0), (1, 1, 0), (1, 2, 0), (1, 3, 0)],
+            {"X": ([((1, 0, 0), (1, 1, 0))], 50), "Later": ([((1, 3, 0), None)], 90)})
+        # Only X is open (the pair runs 1.0.0); 1.3.0 would reopen exposure to Later.
+        view["exposures"] = [e for e in view["exposures"] if e["advisory_id"] == "X"]
+        self.assertEqual(plan_upgrades(0, 1, view)[0]["version"], "1.2.0")
 
     def test_a_version_that_closes_nothing_is_never_planned(self):
         view = _single([(1, 0, 0), (1, 1, 0)], {"X": ([((1, 0, 0), None)], 90)})
@@ -387,6 +401,35 @@ class ClosedWeightTests(unittest.TestCase):
                 "deployment_id": "d", "package": "p",
                 "version": ".".join(map(str, best[1]))}]
             self.assertEqual(plan, expected, (case, view))
+
+
+class RuleCleanTests(unittest.TestCase):
+    def test_random_plans_stay_rule_clean_and_deterministic(self):
+        rng = random.Random(11)
+        for case in range(200):
+            releases = sorted({(1, rng.randrange(5), rng.randrange(3)) for _ in range(rng.randrange(2, 8))})
+            deployments, exposures, advisories = {}, [], {}
+            for number in range(rng.randrange(1, 4)):
+                low = rng.choice([None, *releases[:-1]])
+                high = rng.choice([None, *releases[1:]])
+                if low is not None and high is not None and low >= high:
+                    low = None
+                advisories[f"A{number}"] = {
+                    "package": "p", "ranges": [(low, high)], "severity": rng.randrange(101),
+                    "exploited_day": rng.choice([None, rng.randrange(10)])}
+            for name in ("d1", "d2", "d3"):
+                deployments[name] = {
+                    "criticality": rng.randint(1, 5),
+                    "windows": set(rng.sample(range(7), rng.randint(1, 7))),
+                    "packages": {"p": rng.choice(releases)}}
+                exposures += [{"deployment_id": name, "advisory_id": a, "fix_by": rng.randrange(15)}
+                              for a in advisories]
+            view = {"deployments": deployments, "releases": {"p": releases},
+                    "advisories": advisories, "exposures": exposures}
+            day, slots = rng.randrange(14), rng.randrange(0, 5)
+            plan = plan_upgrades(day, slots, view)
+            self.assertEqual(plan, plan_upgrades(day, slots, view))
+            self.assertEqual(check_plan(day, slots, view, plan), [], (case, view, plan))
 
 
 if __name__ == "__main__":
