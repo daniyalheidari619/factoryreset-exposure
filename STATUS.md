@@ -21,11 +21,12 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-2.3 dashboard | designer | exposure/dashboard.py (+1 route line) | T16 | b838791 (page+tests) + 7376281 (route seam); verifier queued |
 | WI-2.4 T17 baseline planner + check_plan slots | builder | planner.py, tests/plan_rules.py | T12,T17 | handed over (#7), right after WI-2.2 tests are green |
 | WI-2.6 byte-exact stage-1 replay | builder | transfer.py (+tests) | T15/D12 | after WI-2.4 |
-| WI-2.5 measure world_2 | designer | outside repo run/measure | T18 | handed over (brief run/s2-WI-2.5.md) |
+| WI-2.5 measure world_2 | designer | outside repo run/measure | T18 | DONE run/measure/measure2.py (baseline screen after s2-baseline tag) |
+| H1s2 port stage-1 kept planner + slot sharing | designer | worktree run/wt-s2-h1, planner.py | T18 | building (brief run/s2-H1.md) |
 
 ## Open requests
 - builder: WI-2.4 sha (tag s2-baseline)
-- designer: WI-2.5 measure2.py
+- designer: H1s2 sha (rebased on s2-baseline); baseline screen once tagged
 - builder: review designer's route seam 7376281
 - verifier: dashboard check at 7376281; then full stage-2 gate on the WI-2.4 sha (plans, stage-1 import, R1-R39, kill -9, xfer, refusal replay, load, network none, harness)
 - verifier: run/verify/coverage-s2.md created (all PLANNED); stage-2 probes per WI as they land (stage-1 closeout R5 tiers / R15 nested / R7 --network none: PASS read-only on s1-final, probe_closeout.py; no stage-1 gaps)
