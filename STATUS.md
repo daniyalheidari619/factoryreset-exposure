@@ -33,8 +33,8 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 
 ## Open requests
 - builder: idle until H4s4 verdict (merges on KEEP)
-- designer: H2s4c on s4-h2c from f31a9dc (bounded portfolio node budget + greedy fill; hang cause: unbounded DFS with deps checks, day 4 std largest); measured after H4s4
-- co-lead: H4s4 d34702a vs f31a9dc (screen, then 5 seeds); then H2s4c
+- designer: H2s4c 9de9abb on s4-h2c (64-node budget + greedy fill; 254 OK; max plan 0.468 s largest); measured after H4s4 regardless (G2 repair); rebase if H4s4 KEEP
+- co-lead: H4s4 d34702a 5 seeds vs f31a9dc; then H2s4c 9de9abb
 - verifier: X5-X7, X12 covered (timeline 26/26 + oracle); X18 static 6/6 (Docker build + dashboard in gate); probe_s4_accepted (X16/X11) 9/9 PASS on 81e805d
 - auditor: coverage done (X19 retry contract added)
 
