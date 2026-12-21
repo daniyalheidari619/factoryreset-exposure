@@ -22,21 +22,17 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-3.2 deps.py (graph, via, rule-3 sets) | designer | exposure/deps.py, tests | V2-V5 | PASS 24da6b6 + W1/W2a follow-ups 7fd153a, d75aac3 (17 tests); (oracle_v5 10,000 inputs 0 mismatches; mutation controls caught); plan context (W1) + W2a ordering in WI-3.4 |
 | WI-3.3 as_of history | builder | service files | V7,V8,V10,W6,W7 | e255b19 (179 OK; as_of = live end-of-day every d; harness s3 6/6 sample; max-volume as_of p99 ≤34 ms, export ≤0.53 s loaded, import ≤1.9 s); final gate verifies |
 | H2s3 fleet-wide set groups (on H1s3) | designer | worktree run/wt-s3-h2 | V12 | 840962c (187 OK; fuzz 0 violations / 700 views); queued after H1s3 verdict |
-| H1s3 port s2 kept planner, requirement-aware | builder | worktree run/wt-s3-h1 from e255b19 | V12 | 0e73c2d (branch s3-h1; 185 OK; 12k-fleet fuzz 0 check_plan violations; builder's own world_3 5 seeds x 3 profiles no WorldError, plan ≤0.36 s); waiting for measure3 |
-| WI-3.4 V11 baseline planner + check_plan V4/V5 | designer | planner.py, tests/plan_rules.py | V4,V5,V11,W1-W3 | ebdd379 planner = tag s3-baseline, 329a81d check_plan + tests (179 OK; plan ≤0.27 s max volume); verifier checking |
-| WI-3.5 measure3 (world_3, 3 profiles) | designer | outside repo | V12 | after WI-3.4 |
+| H1s3 port s2 kept planner, requirement-aware | builder | worktree run/wt-s3-h1 from e255b19 | V12 | KEEP 0e73c2d vs s3-baseline 2c387ef (measure3, 5 seeds): standard 184.08M->82.06M (-55.4%), shared 286.76M->101.65M (-64.6%), staggered 275.48M->86.47M (-68.6%); 0 violations; max plan 0.511 s; builder merging into main |
+| WI-3.4 V11 baseline planner + check_plan V4/V5 | designer | planner.py, tests/plan_rules.py | V4,V5,V11,W1-W3 | ebdd379 policy; fast identical version 2c387ef = tag s3-baseline (WI-3.7; verifier PASS 5,000 views 0 mismatches); 329a81d check_plan |
+| WI-3.5 measure3 (world_3, 3 profiles) | designer | outside repo | V12 | DONE run/measure/measure3.py |
 | WI-3.6 final gate (independent) | verifier | outside repo | V0-V13 | on the frozen final sha |
 
 ## Open requests
-- builder: idle
-- designer: idle until verdicts (measure3.py delivered at run/measure/measure3.py)
-- builder: idle (WI-3.7 merged 2c387ef: identical plans vs ebdd379 on 15,000 fleets, 183 OK, world_3 max plan 0.198 s); s3-baseline tag moved to 2c387ef (old = s3-baseline-slow ebdd379)
-- co-lead: official screen H1s3 0e73c2d vs s3-baseline (2c387ef) with run/measure/measure3.py, then H2s3
-- verifier: light independent check of WI-3.7 equality (2c387ef planner vs ebdd379 on small random views)
-- verifier: dry-run on e255b19 PASS (as_of 38/38, as_of oracle 27/27 days, requires/via 32/32, W5/W6 inline); rest at final gate (F4)
-- verifier: inherited probes on the WI-3.0 copy (F6)
-- auditor: delivered W1-W9 + 5 risk probes (as_of fidelity, rule 3/4 sets, requires/via, imports + ordering, restart/load); verifier folds them in
-- auditor: stage-2 retro (applied at stage-3 start)
+- builder: merge s3-h1 (H1s3) into main: H1s3 planner.py wins; keep the fast baseline only as a test reference if still needed (equality tests must not assert planner == baseline any more); full suite green; post sha = best-kept
+- co-lead: H2s3 840962c vs H1s3 0e73c2d (measure3 --baseline-ref 0e73c2d), screen then 5 seeds
+- designer: idle until H2s3 verdict
+- verifier: final gate on the frozen final sha (F4); service dry-run PASS on e255b19
+- auditor: available for gate risk probes refresh
 
 ## Decisions (still binding)
 - D18 Measurement tools must be built in this room (D0): co-lead's H1s3 numbers came from a practice-run script (rehearsal-3-measure-s3/measure3.py) and are not evidence; H1s3 is re-measured with the designer's run/measure/measure3.py. The baseline times out even at 10 s, so D17's extended timeout is not enough: the baseline is made fast with identical plans (WI-3.7, builder) so it can be measured.
