@@ -274,6 +274,11 @@ class _Choice:
         self.domains = domains
         self.current = current
         self.fits = {}
+        for node, values in domains.items():
+            # A changed package whose requirement names a package the deployment lacks.
+            values.difference_update(
+                version for version in list(values) if version != current[node]
+                and any(required not in domains for required in plan.requirements_on(node, version)))
         self.neighbours = {node: set() for node in domains}
         for node, values in domains.items():
             for version in values:
@@ -304,16 +309,43 @@ class _Choice:
         A set is {package: version} of the packages it changes. `rank(package, version)`
         orders the versions a package is tried at (smaller first, after leaving it as it is).
         """
+        if any(not values for values in self.domains.values()):
+            return []
+        small = self._reduced(left)
         probe = []
-        self._enumerate(self.domains, set(self.domains), left, None, 1, rank, probe)
+        self._enumerate({n: set(v) for n, v in small.items()}, set(small), left, None, 1,
+                        rank, probe)
         if not probe:
             return []
-        for size in range(1, len(probe[0]) + 1):
+        size = len(probe[0])
+        for fewer in range(1, size):
             found = []
-            self._enumerate(self.domains, set(self.domains), left, size, limit, rank, found)
+            self._enumerate({n: set(v) for n, v in small.items()}, set(small), left, fewer, 1,
+                            rank, found)
             if found:
-                return found
-        return probe
+                size = fewer
+                break
+        found = []
+        self._enumerate(self.domains, set(self.domains), left, size, limit, rank, found)
+        return found or probe
+
+    def _reduced(self, left):
+        """The versions of each package with one stand-in for those that go with exactly the
+        same versions of the other packages (and cost the same)."""
+        reduced = {}
+        for node, values in self.domains.items():
+            if node in self.planned:
+                reduced[node] = set(values)
+                continue
+            first = {}
+            for version in sorted(values):
+                kind = (version == self.current[node],
+                        None if left is None else self._price(node, version),
+                        tuple(self._going_with(node, version, other)
+                              for other in sorted(self.neighbours[node])))
+                first.setdefault(kind, version)
+            reduced[node] = set(first.values())
+        return reduced
 
     def _enumerate(self, domains, touched, left, size, limit, rank, found):
         """Collect sets of `size` upgrades (any number when `size` is None) into `found`."""
@@ -379,12 +411,12 @@ class _Choice:
         return True
 
     def _supported(self, node, version, domains):
-        if version != self.current[node]:
-            for required in self.plan.requirements_on(node, version):
-                if required not in domains:
-                    return False    # a changed package whose requirement names an absent one
+        fits = self.fits
         for other in self.neighbours[node]:
-            if self._going_with(node, version, other).isdisjoint(domains[other]):
+            found = fits.get((node, version, other))
+            if found is None:
+                found = self._going_with(node, version, other)
+            if found.isdisjoint(domains[other]):
                 return False
         return True
 
@@ -393,8 +425,12 @@ class _Choice:
         key = (node, version, other)
         found = self.fits.get(key)
         if found is None:
-            found = self.fits[key] = frozenset(
-                y for y in self.initial[other] if self._fit(node, version, other, y))
+            shared = (node, version, other, version == self.current[node],
+                      self.current[other], self.initial[other])
+            found = self.fits[key] = self.plan.fit_memo.get(shared)
+            if found is None:
+                found = self.fits[key] = self.plan.fit_memo[shared] = frozenset(
+                    y for y in self.initial[other] if self._fit(node, version, other, y))
         return found
 
     def _fit(self, node, x, other, y):
@@ -430,7 +466,7 @@ class _Plan:
         self.spans_cache = {}
         self.pairs = {}              # name -> {deployment id -> (items, first release index)}
         self.known = {}              # name -> index spans inside any advisory range of it
-        self.total = {}              # deployment id -> weight of all its exposures
+        self.total = {}              # deployment id -> weight of its exposures on constrained pairs
         self.constrained = set()     # packages taking part in a requirement
         self.reqs_cache = {}
 
@@ -444,6 +480,7 @@ class _Plan:
         self.set_cache = {}
         self.impossible = set()      # problems known to have no closing set
         self.requirement_memo = {}
+        self.fit_memo = {}           # what _Choice learns about versions going together
 
         self.shared = {}             # name -> _Package
         self.free_plain = []         # sorted candidates of plain pairs outside requirements
@@ -517,7 +554,6 @@ class _Plan:
             if dep_id not in members:
                 members[dep_id] = ([], bisect_right(keys, running))
             members[dep_id][0].append((value, spans, exposure["advisory_id"]))
-            self.total[dep_id] = self.total.get(dep_id, 0) + value
 
     def _build(self):
         for name, members in self.pairs.items():
@@ -531,6 +567,7 @@ class _Plan:
             for dep_id, (items, first) in members.items():
                 if name in self.constrained:
                     self.constrained_pairs.setdefault(dep_id, []).append(name)
+                    self.total[dep_id] = self.total.get(dep_id, 0) + sum(item[0] for item in items)
                     self._contribute(dep_id, name)
                     continue
                 segments = _segments(first, len(keys), items)
