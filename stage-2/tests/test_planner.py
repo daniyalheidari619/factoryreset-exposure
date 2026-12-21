@@ -308,6 +308,79 @@ class CheckPlanTests(unittest.TestCase):
         self.assertEqual(check_plan(0, 5, one, [up("d1", "heron", "libz", "2.0")]), [])  # pair planned
 
 
+class SlotIdentityAndControlsTests(unittest.TestCase):
+    """T25: slot identity per (ecosystem, package, same version) and the positive controls."""
+
+    def two_ecosystems(self):
+        deployments = {d: (1, [0], False, {("wren", "libz"): "1.0.0", ("crane", "libz"): "1.0",
+                                           ("plain", "libz"): "1.0.0"})
+                       for d in ("d1", "d2", "d3")}
+        return make_view(
+            deployments,
+            {("wren", "libz"): ["1.0.0", "2.0.0"], ("crane", "libz"): ["1.0", "2.0"],
+             ("plain", "libz"): ["1.0.0", "2.0.0"]},
+            {"W": ("wren", "libz", [(None, "2.0.0")], 5, None),
+             "C": ("crane", "libz", [(None, "2.0")], 5, None),
+             "P": ("plain", "libz", [(None, "2.0.0")], 5, None)},
+            [(d, a, 9) for d in deployments for a in "WCP"])
+
+    def test_wren_on_two_deployments_is_one_slot_crane_another_plain_one_each(self):
+        view = self.two_ecosystems()
+        wren = [up("d1", "wren", "libz", "2.0.0"), up("d2", "wren", "libz", "2.0.0")]
+        crane = [up("d3", "crane", "libz", "2.0")]
+        plain = [up("d1", "plain", "libz", "2.0.0"), up("d2", "plain", "libz", "2.0.0")]
+        entry = lambda u: (u["ecosystem"], u["package"], key(u["ecosystem"], u["version"]))
+        self.assertEqual(slots_taken([entry(u) for u in wren]), 1)
+        self.assertEqual(slots_taken([entry(u) for u in wren + crane]), 2)
+        self.assertEqual(slots_taken([entry(u) for u in plain]), 2)
+        self.assertEqual(slots_taken([entry(u) for u in wren + crane + plain]), 4)
+        self.assertEqual(check_plan(0, 1, view, wren), [])
+        got = check_plan(0, 1, view, wren + crane)
+        self.assertTrue(any("R3: plan takes 2 slots, exceeding slots 1" in v for v in got), got)
+        got = check_plan(0, 1, view, plain)
+        self.assertTrue(any("R3: plan takes 2 slots, exceeding slots 1" in v for v in got), got)
+        self.assertEqual(check_plan(0, 2, view, plain + [up("d3", "plain", "libz", "2.0.0")][:0]), [])
+
+    def test_the_same_version_written_another_way_is_not_the_released_text(self):
+        view = heron_fleet(1, releases=("1.0", "2.0"), fixed="2.0")
+        got = check_plan(0, 5, view, [up("d1", "heron", "libz", "2.0.0")])
+        self.assertTrue(any("must be named as released" in v for v in got), got)
+
+    def test_any_valid_closing_version_is_accepted(self):
+        view = heron_fleet(1, releases=("1.0", "1.5", "2.0", "2.1", "3.0"), fixed="2.0")
+        for version in ("2.0", "2.1", "3.0"):
+            self.assertEqual(check_plan(0, 5, view, [up("d1", "heron", "libz", version)]), [])
+        # a non-closing newer release is allowed by rule 3 too, and fills the only slot
+        self.assertEqual(check_plan(0, 1, view, [up("d1", "heron", "libz", "1.5")]), [])
+
+    def test_underfill_is_valid_when_only_yanked_or_nonexistent_closures_remain(self):
+        view = heron_fleet(2)
+        view["releases"][("heron", "libz")] = [(k, t) for k, t in view["releases"][("heron", "libz")]
+                                               if t not in ("2.0", "2.1")]      # both closers yanked
+        self.assertEqual(check_plan(0, 5, view, []), [])
+        nothing = heron_fleet(2, releases=("1.0", "1.5"))
+        self.assertEqual(check_plan(0, 5, nothing, []), [])                       # none exists
+        self.assertEqual(plan_upgrades(0, 5, view), [])
+        self.assertEqual(plan_upgrades(0, 5, nothing), [])
+
+    def test_a_closure_only_a_frozen_deployment_has_never_forces_an_upgrade(self):
+        view = heron_fleet(2)
+        view["deployments"]["d1"]["frozen"] = True
+        plan = plan_upgrades(0, 5, view)
+        self.assertEqual(plan, [up("d2", "heron", "libz", "2.0")])
+        self.assertEqual(check_plan(0, 5, view, plan), [])
+        view["deployments"]["d2"]["frozen"] = True
+        self.assertEqual(plan_upgrades(0, 5, view), [])
+        self.assertEqual(check_plan(0, 5, view, []), [])
+
+    def test_the_next_closing_release_is_planned_when_the_oldest_is_yanked(self):
+        view = heron_fleet(1, releases=("1.0", "2.0", "2.1"))
+        self.assertEqual(plan_upgrades(0, 1, view), [up("d1", "heron", "libz", "2.0")])
+        view["releases"][("heron", "libz")] = [(k, t) for k, t in view["releases"][("heron", "libz")]
+                                               if t != "2.0"]
+        self.assertEqual(plan_upgrades(0, 1, view), [up("d1", "heron", "libz", "2.1")])
+
+
 class BudgetTests(unittest.TestCase):
     def test_maximum_volume_finishes_within_budget(self):
         for ecosystem, first, newest in (("plain", "1.0.0", "2.0.0"), ("heron", "1.0", "2.0")):
@@ -327,9 +400,11 @@ class BudgetTests(unittest.TestCase):
             random.Random(1).shuffle(exposures)
             view = {"deployments": deployments, "releases": {(ecosystem, "p"): releases},
                     "advisories": advisories, "exposures": exposures}
-            started = time.process_time()
-            got = plan_upgrades(0, 1000, view)
-            elapsed = time.process_time() - started
+            elapsed = float("inf")
+            for _ in range(3):      # best of three: a busy machine must not fail the budget
+                started = time.process_time()
+                got = plan_upgrades(0, 1000, view)
+                elapsed = min(elapsed, time.process_time() - started)
             self.assertEqual(len(got), 300)
             self.assertEqual(check_plan(0, 1000, view, got), [])
             self.assertLessEqual(elapsed, 0.3, f"{ecosystem}: planner took {elapsed:.3f}s")

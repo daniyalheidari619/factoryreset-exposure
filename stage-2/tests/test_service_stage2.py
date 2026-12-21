@@ -256,6 +256,60 @@ class FreezeTests(Stage2):
         self.assertFalse(any(v["d2"] for v in seen.values()))
 
 
+class EffectBoundaryTests(Stage2):
+    """T22: yanks and freezes against the real planner, through the HTTP API."""
+
+    def setUp(self):
+        super().setUp()
+        self.release("heron", "libz", "1.0", "2.0", "2.1")
+        self.ok(self.node.post("/advisories", FEED, advisory("heron", fixed="2.0")), 201)
+        self.ok(self.scan("d1", ("heron", "libz", "1.0")), 200)
+
+    def plan(self, day):
+        got = self.ok(self.node.post("/plans", OPS, {"day": day, "slots": 3}), 201)["plan"]
+        return [(u["deployment_id"], u["version"]) for u in got["upgrades"]]
+
+    def test_a_yanked_release_is_never_planned_from_the_yank_day(self):
+        self.assertEqual(self.plan(0), [("d1", "2.0")])
+        self.ok(self.node.post("/yanks", FEED, {"ecosystem": "heron", "package": "libz",
+                                                "version": "2.0", "day": 7}), 200)
+        self.assertEqual(self.plan(7), [("d1", "2.1")])
+        self.ok(self.node.post("/yanks", FEED, {"ecosystem": "heron", "package": "libz",
+                                                "version": "2.1", "day": 14}), 200)
+        self.assertEqual(self.plan(14), [])
+        self.ok(self.scan("d1", ("heron", "libz", "2.1"), day=15), 200)      # a scan may still report it
+
+    def test_a_freeze_is_inclusive_on_both_ends(self):
+        self.ok(self.node.post("/freezes", OPS, {"deployment_id": "d1", "from": 7, "until": 14,
+                                                 "day": 0}), 201)
+        got = {day: self.plan(day) for day in (0, 7, 14, 21)}
+        self.assertEqual(got, {0: [("d1", "2.0")], 7: [], 14: [], 21: [("d1", "2.0")]})
+
+
+class EcosystemFilterTests(Stage2):
+    """T23: the ecosystem filter applies before ordering, `after` and `has_more`."""
+
+    def test_has_more_counts_only_matching_exposures(self):
+        self.release("wren", "libz", "1.0.0", "1.1.0")
+        self.release("crane", "libz", "1.0-1", "1.0-2")
+        self.ok(self.node.post("/advisories", FEED, advisory("wren")), 201)
+        self.ok(self.node.post("/advisories", FEED, advisory("crane", "A2", fixed="1.0-2")), 201)
+        for dep in ("d1", "d2", "d3"):
+            self.ok(self.scan(dep, ("wren", "libz", "1.0.0"), ("crane", "libz", "1.0-1")), 200)
+        page = self.ok(self.node.call("GET", "/exposures?ecosystem=wren&limit=3", OPS), 200)
+        self.assertEqual(([e["deployment_id"] for e in page["exposures"]], page["has_more"]),
+                         (["d1", "d2", "d3"], False))
+        page = self.ok(self.node.call("GET", "/exposures?ecosystem=crane&limit=2&after=d1/A2", OPS), 200)
+        self.assertEqual(([e["deployment_id"] for e in page["exposures"]], page["has_more"]),
+                         (["d2", "d3"], False))
+        page = self.ok(self.node.call("GET", "/exposures?ecosystem=crane&limit=1&deployment_id=d2", OPS), 200)
+        self.assertEqual(([e["deployment_id"] for e in page["exposures"]], page["has_more"]),
+                         (["d2"], False))
+        self.code(self.node.call("GET", "/exposures?ecosystem=wren", FEED), 403, "forbidden")
+        self.code(self.node.call("GET", "/exposures?ecosystem=&deployment_id=zz", OPS), 422,
+                  "validation_failed")
+
+
 class PlanViewTests(Stage2):
     def test_the_view_follows_the_contract_and_upgrades_keep_their_ecosystem(self):
         self.release("heron", "libz", "1.0", "2.0")
