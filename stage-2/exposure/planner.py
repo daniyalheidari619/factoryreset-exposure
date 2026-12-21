@@ -1,9 +1,22 @@
-"""Stage 1 planner, hypothesis H4b: H1's ranking with H4's future-proof version choice."""
+"""The stage-2 starting plan policy (spec "A starting policy"), deterministic.
+
+Open exposures on deployments that are in a window and not frozen are ranked by weight on the
+plan day (ties: lower deployment id, then lower advisory id). Taken in that order, an exposure
+adds an upgrade of its deployment and package, unless the plan already has one for that pair,
+to the oldest release newer than the running one that lies outside every range of the
+exposure's advisory and leaves the plan's upgrades taking at most `slots` slots. An exposure
+no such release closes is passed over, and the walk goes on to the end of the list.
+
+Slots: upgrades of one non-plain package to one version share a slot; every plain upgrade
+takes its own.
+"""
 
 from bisect import bisect_left, bisect_right
 from collections.abc import Mapping
 
 from .domain import weight
+
+PLAIN = "plain"
 
 
 def _field(value, name):
@@ -14,110 +27,71 @@ def _field(value, name):
 
 
 def _merge_ranges(ranges):
-    """Merge overlapping/touching half-open version intervals."""
+    """Merge overlapping or touching half-open key ranges into sorted disjoint ones."""
     ordered = sorted(ranges, key=lambda pair: (pair[0] is not None, pair[0] or ()))
     merged = []
     for lower, upper in ordered:
-        if not merged:
-            merged.append([lower, upper])
-            continue
-
-        previous_lower, previous_upper = merged[-1]
-        if (
-            previous_upper is None
-            or lower is None
-            or lower <= previous_upper
-        ):
-            if previous_upper is None or upper is None:
+        if merged and (merged[-1][1] is None or lower is None or lower <= merged[-1][1]):
+            if merged[-1][1] is None or upper is None:
                 merged[-1][1] = None
-            elif upper > previous_upper:
+            elif upper > merged[-1][1]:
                 merged[-1][1] = upper
         else:
             merged.append([lower, upper])
     return tuple((lower, upper) for lower, upper in merged)
 
 
-def _spans(releases, merged_ranges):
-    """The index ranges (start, stop) of `releases` that lie inside the merged ranges."""
-    spans = []
-    for lower, upper in merged_ranges:
-        start = 0 if lower is None else bisect_left(releases, lower)
-        stop = len(releases) if upper is None else bisect_left(releases, upper)
-        if start < stop:
-            spans.append((start, stop))
-    return spans
-
-
-def _merged_spans(spans):
-    """Sort release index spans and join the overlapping or touching ones."""
-    merged = []
-    for start, stop in sorted(spans):
-        if merged and start <= merged[-1][1]:
-            merged[-1][1] = max(merged[-1][1], stop)
+def _oldest_closing(keys, start, merged):
+    """The index of the oldest key at or after `start` outside every merged range, or None."""
+    index = start
+    while index < len(keys):
+        candidate = keys[index]
+        for lower, upper in merged:
+            if (lower is None or candidate >= lower) and (upper is None or candidate < upper):
+                if upper is None:
+                    return None
+                index = bisect_left(keys, upper, index + 1)
+                break
         else:
-            merged.append([start, stop])
-    return merged
+            return index
+    return None
 
 
-def _advisory_spans(cache, advisory_id, advisory, releases):
-    """The release index spans of an advisory's merged ranges, remembered in `cache`."""
-    spans = cache.get(advisory_id)
-    if spans is None:
-        spans = cache[advisory_id] = _spans(releases, _merge_ranges(advisory["ranges"]))
-    return spans
+def _outside(key, merged):
+    """Whether `key` lies outside every merged range."""
+    return not any((lower is None or key >= lower) and (upper is None or key < upper)
+                   for lower, upper in merged)
 
 
-def _best_version(releases, first, items, known):
-    """Pick the release (index >= first) closing the largest total weight of `items`.
+class _Plan:
+    """The upgrades chosen so far and the slots they take."""
 
-    `items` holds (weight, spans) per open exposure of one deployment/package pair, where
-    `spans` are the release index ranges still inside that exposure's advisory; `known` are
-    the merged index ranges of every known advisory of the package. A version is a
-    candidate only when it closes at least one exposure. Ties: a version inside no known
-    range, then fewer exposures left open, then the newest version.
-    Returns (closed weight, index) or None.
-    """
-    total_weight = sum(weight for weight, _ in items)
-    changes = {first: [0, 0, 0]}
-    for weight, spans in items:
-        for start, stop in spans:
-            if stop > first:
-                begin = start if start > first else first
-                changes.setdefault(begin, [0, 0, 0])
-                changes[begin][0] += weight
-                changes[begin][1] += 1
-                changes.setdefault(stop, [0, 0, 0])
-                changes[stop][0] -= weight
-                changes[stop][1] -= 1
-    for start, stop in known:
-        if stop > first:
-            changes.setdefault(max(start, first), [0, 0, 0])[2] += 1
-            changes.setdefault(stop, [0, 0, 0])[2] -= 1
-    positions = sorted(changes)
-    open_weight = open_count = hot = 0
-    best = None
-    for place, index in enumerate(positions):
-        if index >= len(releases):
-            break
-        delta = changes[index]
-        open_weight += delta[0]
-        open_count += delta[1]
-        hot += delta[2]
-        if open_count == len(items):
-            continue
-        end = positions[place + 1] if place + 1 < len(positions) else len(releases)
-        key = (total_weight - open_weight, hot == 0, -open_count, min(end, len(releases)) - 1)
-        if best is None or key > best:
-            best = key
-    return None if best is None else (best[0], best[3])
+    def __init__(self, slots):
+        self.slots = slots
+        self.used = 0
+        self.upgrades = []
+        self.pairs = set()
+        self.shared = {}          # (ecosystem, package) -> {key} of non-plain upgrades
+
+    @property
+    def full(self):
+        """Whether every slot is taken."""
+        return self.used >= self.slots
+
+    def add(self, deployment_id, ecosystem, package, key, text):
+        """Add an upgrade and count its slot."""
+        if ecosystem == PLAIN:
+            self.used += 1
+        elif key not in self.shared.setdefault((ecosystem, package), set()):
+            self.shared[(ecosystem, package)].add(key)
+            self.used += 1
+        self.pairs.add((deployment_id, ecosystem, package))
+        self.upgrades.append({"deployment_id": deployment_id, "ecosystem": ecosystem,
+                              "package": package, "version": text})
 
 
 def plan_upgrades(day, slots, view):
-    """Return upgrades ranked by the weight their version closes, at most one per pair.
-
-    The version of a pair closes the most weight today; among equals it is one inside no
-    known advisory range of the package, then the one leaving fewer exposures open, then
-    the newest.
+    """Return the starting-policy upgrades, in the order the policy takes them.
 
     ``view`` may be a mapping or an object whose attributes match the contract.
     """
@@ -130,49 +104,45 @@ def plan_upgrades(day, slots, view):
     exposures = _field(view, "exposures")
     weekday = day % 7
 
-    pairs = {}
-    spans_cache = {}
-    known_cache = {}
-    known_ids = {}
-    for advisory_id, advisory in advisories.items():
-        known_ids.setdefault(advisory["package"], []).append(advisory_id)
+    ranked = []
     for exposure in exposures:
-        deployment_id = exposure["deployment_id"]
-        advisory_id = exposure["advisory_id"]
-        deployment = deployments.get(deployment_id)
-        advisory = advisories.get(advisory_id)
-        if deployment is None or advisory is None:
+        deployment = deployments.get(exposure["deployment_id"])
+        advisory = advisories.get(exposure["advisory_id"])
+        if deployment is None or advisory is None or deployment["frozen"] \
+                or weekday not in deployment["windows"]:
             continue
-        if weekday not in deployment["windows"]:
+        name = (advisory["ecosystem"], advisory["package"])
+        if name not in deployment["packages"] or not releases_by_package.get(name):
             continue
-        package = advisory["package"]
-        releases = releases_by_package.get(package)
-        if not releases or package not in deployment["packages"]:
-            continue
-        spans = _advisory_spans(spans_cache, advisory_id, advisory, releases)
-        pairs.setdefault((deployment_id, package), []).append((
-            weight(deployment["criticality"], advisory["severity"],
-                   advisory["exploited_day"], exposure["fix_by"], day),
-            spans))
+        ranked.append((-weight(deployment["criticality"], advisory["severity"],
+                               advisory["exploited_day"], exposure["fix_by"], day),
+                       exposure["deployment_id"], exposure["advisory_id"]))
+    ranked.sort()
 
-    candidates = []
-    for (deployment_id, package), items in pairs.items():
-        releases = releases_by_package[package]
-        current = deployments[deployment_id]["packages"][package]
-        first = bisect_right(releases, current)
-        known = known_cache.get(package)
-        if known is None:
-            known = known_cache[package] = _merged_spans(
-                span for advisory_id in known_ids[package]
-                for span in _advisory_spans(spans_cache, advisory_id, advisories[advisory_id],
-                                            releases))
-        best = _best_version(releases, first, items, known)
-        if best is not None:
-            candidates.append((-best[0], deployment_id, package, releases[best[1]]))
-    candidates.sort(key=lambda item: item[:3])
-
-    return [
-        {"deployment_id": deployment_id, "package": package,
-         "version": ".".join(str(part) for part in target)}
-        for _, deployment_id, package, target in candidates[:slots]
-    ]
+    plan = _Plan(slots)
+    keys_cache, merged_cache = {}, {}
+    for _, deployment_id, advisory_id in ranked:
+        advisory = advisories[advisory_id]
+        ecosystem, package = advisory["ecosystem"], advisory["package"]
+        if (deployment_id, ecosystem, package) in plan.pairs:
+            continue
+        if plan.full and not plan.shared:
+            break
+        releases = releases_by_package[(ecosystem, package)]
+        keys = keys_cache.get((ecosystem, package))
+        if keys is None:
+            keys = keys_cache[(ecosystem, package)] = [key for key, _ in releases]
+        merged = merged_cache.get(advisory_id)
+        if merged is None:
+            merged = merged_cache[advisory_id] = _merge_ranges(advisory["ranges"])
+        running = deployments[deployment_id]["packages"][(ecosystem, package)]
+        if plan.full:
+            # Only a slot that is already taken, by the same package and version, is free.
+            index = next((at for at in (bisect_left(keys, key) for key in
+                                        sorted(plan.shared.get((ecosystem, package), ())))
+                          if keys[at] > running and _outside(keys[at], merged)), None)
+        else:
+            index = _oldest_closing(keys, bisect_right(keys, running), merged)
+        if index is not None:
+            plan.add(deployment_id, ecosystem, package, keys[index], releases[index][1])
+    return plan.upgrades
