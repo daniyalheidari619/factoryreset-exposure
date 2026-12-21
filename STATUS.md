@@ -28,14 +28,16 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 
 ## Open requests
 - builder: idle
-- designer: next hypothesis H2s3 (after H1s3 verdict); baseline speed fix deferred (D17)
-- co-lead: H1s3 vs s3-baseline with extended timeout for the baseline only (D17)
+- designer: WI-3.5 measure3.py NOW (adapt run/measure/measure2.py to world_3; 3 profiles; check_plan pinned at 329a81d; JSON + plan_seconds_max)
+- builder: WI-3.7 make s3-baseline fast with IDENTICAL plans (planner.py baseline policy; equality test vs ebdd379 on random views + world_3 no request > 1 s); lead re-tags s3-baseline
+- co-lead: H1s3 vs fast s3-baseline with measure3.py once both land
 - verifier: write V1/V3/V9 + RA probes; final gate on frozen sha (F4)
 - verifier: inherited probes on the WI-3.0 copy (F6)
 - auditor: delivered W1-W9 + 5 risk probes (as_of fidelity, rule 3/4 sets, requires/via, imports + ordering, restart/load); verifier folds them in
 - auditor: stage-2 retro (applied at stage-3 start)
 
 ## Decisions (still binding)
+- D18 Measurement tools must be built in this room (D0): co-lead's H1s3 numbers came from a practice-run script (rehearsal-3-measure-s3/measure3.py) and are not evidence; H1s3 is re-measured with the designer's run/measure/measure3.py. The baseline times out even at 10 s, so D17's extended timeout is not enough: the baseline is made fast with identical plans (WI-3.7, builder) so it can be measured.
 - D17 s3-baseline exceeds 1 s on world_3 /plans (co-lead reproduced 6 timeouts, seeds 1-2 all profiles). Baseline loss is a property of the policy, not of time, so it is measured with an extended diagnostic request timeout; candidates are still held to 1 s. The baseline speed fix is needed only if the baseline stays the final planner; if a hypothesis is KEPT, main's planner is replaced and the fix is dropped.
 - D16 GET /deployments/{id}?as_of=...: an unknown path id is 404 before as_of validation (stage-1 §4 order: ids in the path come before the rest); on GET /exposures the deployment_id is a query value, so query validation (422) comes before its 404 (R36).
 - D15 Stage-3 dispatched after co-lead AGREE (objections resolved: complete closing_sets, explicit service/history/perf tests, WI-3.6 independent final gate). E1-E3 agreed (E2: as_of floor also after stage-1 import).
