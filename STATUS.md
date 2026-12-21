@@ -31,7 +31,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 
 ## Open requests
 - verifier: WI-3.6 final gate on the frozen final sha (s3-plan.md WI-3.6, C1, C2, F4, F7; coverage-s3.md every row PASS)
-- auditor: riskiest stage-3 requirements -> verifier probes them in the gate
+- auditor: risk probes RB1-RB5 delivered to verifier (V8 day boundary, via then/now, s2 import floor write, s3 export/import as_of bytes, V1 ecosystem range order); retro after close
 - co-lead: confirm V0-V13 + W1-W9 checklist once the verifier passes
 - builder, designer: idle (authors; no gate runs)
 
