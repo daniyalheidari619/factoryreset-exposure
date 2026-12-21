@@ -1,9 +1,9 @@
-"""Reusable rule-3 and rule-4 checks for stage-2 plans (spec "Plans", counting slots)."""
+"""Reusable rule-3 and rule-4 checks for stage-3 plans (spec "Plans", counting slots)."""
 
-from bisect import bisect_left, bisect_right
+from bisect import bisect_left
 from collections.abc import Mapping
 
-from exposure import versions
+from exposure import deps, versions
 
 PLAIN = "plain"
 
@@ -73,8 +73,8 @@ def _check_upgrade(index, upgrade, day, view, planned_pairs, violations):
     return ecosystem, package, key
 
 
-def _closing_upgrade_exists(exposure, view, day, planned_pairs):
-    """Whether one more allowed upgrade would close `exposure`."""
+def _closing_set_exists(day, exposure, view, remaining_slots, planned_by_deployment, used_slots):
+    """Whether a rule-3-allowed closing set fits on top of the current plan."""
     deployments = _field(view, "deployments")
     advisory = _field(view, "advisories").get(exposure["advisory_id"])
     deployment = deployments.get(exposure["deployment_id"])
@@ -82,15 +82,26 @@ def _closing_upgrade_exists(exposure, view, day, planned_pairs):
             or day % 7 not in deployment["windows"]:
         return False
     name = (advisory["ecosystem"], advisory["package"])
-    if (exposure["deployment_id"], *name) in planned_pairs or name not in deployment["packages"]:
+    if name not in deployment["packages"]:
         return False
-    released = _field(view, "releases").get(name, [])
-    keys = [key for key, _ in released]
-    for key in keys[bisect_right(keys, deployment["packages"][name]):]:
-        if not any((lower is None or key >= lower) and (upper is None or key < upper)
-                   for lower, upper in advisory["ranges"]):
-            return True
-    return False
+    if name in planned_by_deployment.get(exposure["deployment_id"], {}):
+        return False
+    releases = _field(view, "releases")
+    requires_of = (
+        view.get("requires_of", lambda _package, _version: ())
+        if isinstance(view, Mapping)
+        else getattr(view, "requires_of", lambda _package, _version: ())
+    )
+    return bool(deps.closing_sets(
+        deployment["packages"],
+        name,
+        advisory["ranges"],
+        releases,
+        requires_of,
+        planned_upgrades=planned_by_deployment.get(exposure["deployment_id"], {}),
+        remaining_slots=remaining_slots,
+        used_slots=used_slots,
+    ))
 
 
 def check_plan(day, slots, view, upgrades):
@@ -104,18 +115,42 @@ def check_plan(day, slots, view, upgrades):
     if not isinstance(upgrades, list):
         return ["R3: upgrades must be a list"]
     violations, planned_pairs, sound = [], set(), []
+    planned_by_deployment = {}
     for index, upgrade in enumerate(upgrades):
         checked = _check_upgrade(index, upgrade, day, view, planned_pairs, violations)
         if checked is not None:
             sound.append(checked)
+            deployment_id = upgrade["deployment_id"]
+            planned_by_deployment.setdefault(deployment_id, {})[checked[:2]] = checked[2]
     taken = slots_taken(sound)
     if taken > slots:
         violations.append(f"R3: plan takes {taken} slots, exceeding slots {slots}")
-    if taken < slots and len(sound) == len(upgrades):
+    releases = _field(view, "releases")
+    requires_of = (
+        view.get("requires_of", lambda _package, _version: ())
+        if isinstance(view, Mapping)
+        else getattr(view, "requires_of", lambda _package, _version: ())
+    )
+    for deployment_id, planned in sorted(planned_by_deployment.items()):
+        deployment = _field(view, "deployments").get(deployment_id)
+        if deployment is not None and not deps.allowed(
+            deployment["packages"], planned, requires_of, releases
+        ):
+            violations.append(
+                f"R3: dependency requirements do not hold for deployment {deployment_id}"
+            )
+    if taken < slots and len(sound) == len(upgrades) and not any(
+        violation.startswith("R3:") for violation in violations
+    ):
+        used_slots = {
+            entry for entry in sound if entry[0] != PLAIN
+        }
         for exposure in _field(view, "exposures"):
-            if _closing_upgrade_exists(exposure, view, day, planned_pairs):
+            if _closing_set_exists(
+                day, exposure, view, slots - taken, planned_by_deployment, used_slots
+            ):
                 violations.append(
-                    "R4: unused plan slots remain while a closing upgrade is available "
+                    "R4: unused plan slots remain while a closing set is available "
                     f"for deployment {exposure['deployment_id']} advisory "
                     f"{exposure['advisory_id']}")
                 break

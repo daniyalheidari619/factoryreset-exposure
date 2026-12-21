@@ -1,4 +1,4 @@
-"""The stage-2 starting policy (spec "A starting policy") and the slot-counting plan checker."""
+"""The stage-3 starting policy (spec "A starting policy") and the slot-counting plan checker."""
 
 import random
 import time
@@ -65,7 +65,7 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(plan_upgrades(0, 10, view), [
             up("d3", "plain", "p", "3.0.0"),     # weight 50 first
             up("d1", "plain", "p", "3.0.0"),     # weight 10: one per pair
-            up("d2", "plain", "p", "3.0.0")])    # 2.0.0 lies in A's range: the newer closer
+            up("d2", "plain", "p", "2.0.0")])    # oldest release closing B
         self.assertEqual(plan_upgrades(0, 2, view), [
             up("d3", "plain", "p", "3.0.0"), up("d1", "plain", "p", "3.0.0")])
 
@@ -73,8 +73,8 @@ class PolicyTests(unittest.TestCase):
         view = heron_fleet(3)
         view["deployments"]["d2"]["windows"] = {1}
         view["deployments"]["d3"]["frozen"] = True
-        self.assertEqual(plan_upgrades(7, 5, view), [up("d1", "heron", "libz", "2.1")])
-        self.assertEqual(plan_upgrades(8, 5, view), [up("d2", "heron", "libz", "2.1")])
+        self.assertEqual(plan_upgrades(7, 5, view), [up("d1", "heron", "libz", "2.0")])
+        self.assertEqual(plan_upgrades(8, 5, view), [up("d2", "heron", "libz", "2.0")])
         self.assertEqual(plan_upgrades(0, 0, view), [])
 
     def test_an_upgrade_names_the_release_as_released(self):
@@ -93,7 +93,7 @@ class PolicyTests(unittest.TestCase):
              "H": ("heron", "libz", [(None, "1!0.1")], 20, None)},
             [("d1", "W", 9), ("d1", "C", 9), ("d1", "H", 9)])
         self.assertEqual(plan_upgrades(0, 9, view), [
-            up("d1", "wren", "libz", "1.1.0"), up("d1", "crane", "libz", "1.0-2"),
+            up("d1", "wren", "libz", "1.1.0-rc.1"), up("d1", "crane", "libz", "1.0-2"),
             up("d1", "heron", "libz", "1!0.1")])
 
     def test_one_slot_upgrades_every_deployment_it_closes_something_for(self):
@@ -102,12 +102,12 @@ class PolicyTests(unittest.TestCase):
         view["advisories"]["B"] = {**view["advisories"]["A"], "ranges": [(None, key("heron", "2.1"))]}
         view["exposures"][3] = {"deployment_id": "d4", "advisory_id": "B", "fix_by": 99}
         got = plan_upgrades(0, 1, view)
-        # 2.1 closes d1-d3's exposure and d4's: one slot upgrades all four deployments
-        self.assertEqual(got, [up(f"d{i}", "heron", "libz", "2.1") for i in (1, 2, 3, 4)])
+        # The oldest closer is 2.0 for d1-d3. d4 needs 2.1, a separate slot.
+        self.assertEqual(got, [up(f"d{i}", "heron", "libz", "2.0") for i in (1, 2, 3)])
         self.assertEqual(slots_taken([("heron", "libz", key("heron", u["version"])) for u in got]), 1)
         self.assertEqual(check_plan(0, 1, view, got), [])
 
-    def test_the_slot_goes_to_the_group_that_closes_the_most_weight(self):
+    def test_walk_uses_exposure_order_not_aggregate_group_weight(self):
         deployments = {f"w{i}": (2, [0], False, {("wren", "libz"): "1.0.0"}) for i in (1, 2, 3)}
         deployments["p1"] = (5, [0], False, {("plain", "p"): "1.0.0"})
         view = make_view(
@@ -119,7 +119,7 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual([u["deployment_id"] for u in plan_upgrades(0, 1, view)], ["p1"])
         view["advisories"]["W"]["severity"] = 30                       # 3 x 2 x 30 = 180
         self.assertEqual([u["deployment_id"] for u in plan_upgrades(0, 1, view)],
-                         ["w1", "w2", "w3"])
+                         ["p1"])
 
     def test_a_deployment_the_chosen_release_closes_nothing_for_is_not_upgraded(self):
         view = heron_fleet(2)
@@ -156,8 +156,7 @@ class PolicyTests(unittest.TestCase):
              "B": ("heron", "libz", [(None, "1.5")], 50, None),
              "O": ("heron", "other", [(None, "2.0")], 99, None)},
             [("d1", "A", 9), ("d2", "B", 9), ("d3", "O", 9), ("d4", "B", 9)])
-        # d1 takes the only slot (libz 2.0). d2's oldest closing release 1.5 would need another
-        # slot, but 2.0 joins d1's; d3 (other package) is passed over; d4 joins as well.
+        # d1 takes the only slot at 2.0. B needs 1.5, which would take another slot.
         self.assertEqual(plan_upgrades(0, 1, view), [
             up("d1", "heron", "libz", "2.0"), up("d2", "heron", "libz", "2.0"),
             up("d4", "heron", "libz", "2.0")])
@@ -317,7 +316,7 @@ class SlotIdentityAndControlsTests(unittest.TestCase):
 
     def test_wren_on_two_deployments_is_one_slot_crane_another_plain_one_each(self):
         view = self.two_ecosystems()
-        wren = [up("d1", "wren", "libz", "2.0.0"), up("d2", "wren", "libz", "2.0.0")]
+        wren = [up(f"d{i}", "wren", "libz", "2.0.0") for i in (1, 2, 3)]
         crane = [up("d3", "crane", "libz", "2.0")]
         plain = [up("d1", "plain", "libz", "2.0.0"), up("d2", "plain", "libz", "2.0.0")]
         entry = lambda u: (u["ecosystem"], u["package"], key(u["ecosystem"], u["version"]))
@@ -381,8 +380,143 @@ class SlotIdentityAndControlsTests(unittest.TestCase):
         self.assertEqual(check_plan(0, 1, view, []), [])
 
 
-class DeadlineBoostTests(unittest.TestCase):
-    """H4s2: only an exposure that crosses its deadline before the next window is boosted."""
+class RuleAwareWalkTests(unittest.TestCase):
+    def test_three_upgrade_closing_set_fits_three_slots_but_not_two(self):
+        names = {name: ("heron", name) for name in ("api", "libz", "worker")}
+        texts = {
+            "api": ("1.0", "2.0"),
+            "libz": ("1.0", "1.1", "2.0"),
+            "worker": ("1.0", "2.0"),
+        }
+        view = make_view(
+            {"d1": (1, [0], False, {names[name]: "1.0" for name in names})},
+            {names[name]: list(values) for name, values in texts.items()},
+            {"L": ("heron", "libz", [(None, "1.1")], 50, None)},
+            [("d1", "L", 9)],
+        )
+        api1, api2 = (key("heron", text) for text in texts["api"])
+        libz11 = key("heron", "1.1")
+        worker1, worker2 = (key("heron", text) for text in texts["worker"])
+        rules = {
+            (names["api"], api1): [("libz", (None, libz11))],
+            (names["api"], api2): [("libz", (libz11, None))],
+            (names["worker"], worker1): [("libz", (None, libz11))],
+            (names["worker"], worker2): [("libz", (libz11, key("heron", "2.0")))],
+        }
+        view["requires_of"] = lambda package, release: rules.get((package, release), ())
+
+        plan = plan_upgrades(0, 3, view)
+        self.assertEqual(plan, [
+            up("d1", "heron", "api", "2.0"),
+            up("d1", "heron", "libz", "1.1"),
+            up("d1", "heron", "worker", "2.0"),
+        ])
+        self.assertEqual(check_plan(0, 3, view, plan), [])
+        self.assertEqual(plan_upgrades(0, 2, view), [])
+        self.assertEqual(check_plan(0, 2, view, []), [])
+
+    def test_rule_four_accounts_for_zero_cost_shared_slots_and_new_versions(self):
+        view = make_view(
+            {"d1": (1, [0], False, {("wren", "libz"): "1.0.0"}),
+             "d2": (1, [0], False, {("wren", "libz"): "1.0.0"})},
+            {("wren", "libz"): ["1.0.0", "2.0.0"]},
+            {"A": ("wren", "libz", [(None, "2.0.0")], 50, None)},
+            [("d2", "A", 9)],
+        )
+        plan = [up("d1", "wren", "libz", "2.0.0")]
+        self.assertTrue(any(v.startswith("R4:") for v in check_plan(0, 2, view, plan)))
+        self.assertEqual(check_plan(0, 1, view, plan), [])
+
+    def test_checker_enforces_changed_requirement_edges_only(self):
+        packages = {
+            ("heron", "api"): "1.0",
+            ("heron", "libz"): "1.0",
+            ("heron", "worker"): "1.0",
+            ("heron", "legacy"): "1.0",
+            ("heron", "unrelated"): "1.0",
+            ("heron", "orphan"): "1.0",
+            ("heron", "never"): "1.0",
+            ("heron", "unreleased"): "1.0",
+        }
+        view = make_view(
+            {"d1": (1, [0], False, packages)},
+            {
+                ("heron", "api"): ["1.0", "2.0"],
+                ("heron", "libz"): ["1.0", "1.1", "2.0"],
+                ("heron", "worker"): ["1.0", "2.0"],
+                ("heron", "legacy"): ["1.0", "2.0"],
+                ("heron", "unrelated"): ["1.0", "2.0"],
+                ("heron", "orphan"): ["1.0", "2.0"],
+                ("heron", "never"): ["1.0", "2.0"],
+            },
+            {"A": ("heron", "api", [(None, "2.0")], 50, None)},
+            [("d1", "A", 9)],
+        )
+        key_api1, key_api2 = key("heron", "1.0"), key("heron", "2.0")
+        key_libz11, key_libz2 = key("heron", "1.1"), key("heron", "2.0")
+        key_worker1, key_worker2 = key("heron", "1.0"), key("heron", "2.0")
+        key_legacy1 = key("heron", "1.0")
+        key_orphan2 = key("heron", "2.0")
+        key_never2 = key("heron", "2.0")
+        view["requires_of"] = lambda package, release: {
+            (("heron", "api"), key_api1): [("libz", (None, key_libz11))],
+            (("heron", "api"), key_api2): [("libz", (key_libz11, None))],
+            (("heron", "worker"), key_worker1): [("libz", (None, key_libz2))],
+            (("heron", "worker"), key_worker2): [("libz", (None, key_libz2))],
+            (("heron", "legacy"), key_legacy1): [("missing", (None, None))],
+            (("heron", "orphan"), key_orphan2): [("missing", (None, None))],
+            (("heron", "never"), key_never2): [("unreleased", (None, None))],
+        }.get((package, release), ())
+
+        self.assertTrue(any(v.startswith("R3: dependency") for v in check_plan(
+            0, 2, view, [up("d1", "heron", "orphan", "2.0")]
+        )))
+        self.assertTrue(any(v.startswith("R3: dependency") for v in check_plan(
+            0, 2, view, [up("d1", "heron", "never", "2.0")]
+        )))
+        self.assertTrue(any(v.startswith("R3: dependency") for v in check_plan(
+            0, 2, view,
+            [up("d1", "heron", "libz", "2.0"), up("d1", "heron", "worker", "2.0")],
+        )))
+        self.assertTrue(any(v.startswith("R3: dependency") for v in check_plan(
+            0, 2, view, [up("d1", "heron", "api", "2.0")]
+        )))
+        self.assertEqual(check_plan(
+            0, 1, view, [up("d1", "heron", "unrelated", "2.0")]
+        ), [])
+
+    def test_equal_size_and_slot_sets_choose_the_lexically_oldest_version(self):
+        packages = {
+            ("heron", "api"): "1.0",
+            ("heron", "libz"): "1.0",
+        }
+        view = make_view(
+            {"d1": (1, [0], False, packages)},
+            {
+                ("heron", "api"): ["1.0", "2.0"],
+                ("heron", "libz"): ["1.0", "2.0", "3.0"],
+            },
+            {"A": ("heron", "libz", [(None, "2.0")], 50, None)},
+            [("d1", "A", 9)],
+        )
+        api2 = key("heron", "2.0")
+        libz2, libz3 = key("heron", "2.0"), key("heron", "3.0")
+        view["requires_of"] = lambda package, release: (
+            [("api", (api2, None))]
+            if package == ("heron", "libz") and release in (libz2, libz3)
+            else ()
+        )
+
+        plan = plan_upgrades(0, 2, view)
+        self.assertEqual(plan, [
+            up("d1", "heron", "api", "2.0"),
+            up("d1", "heron", "libz", "2.0"),
+        ])
+        self.assertEqual(check_plan(0, 2, view, plan), [])
+
+
+class ExposureWalkOrderTests(unittest.TestCase):
+    """V11 uses the current exposure weight, without the Stage 2 deadline-crossing boost."""
 
     def fleet(self, fix_by_b, windows_b=(0, 3), day_windows=(0, 3)):
         deployments = {"a": (1, day_windows, False, {("plain", "p"): "1.0.0"}),
@@ -391,12 +525,11 @@ class DeadlineBoostTests(unittest.TestCase):
             deployments,
             {("plain", "p"): ["1.0.0", "2.0.0"], ("plain", "q"): ["1.0.0", "2.0.0"]},
             {"PA": ("plain", "p", [(None, "2.0.0")], 100, None),      # weight 100
-             "QB": ("plain", "q", [(None, "2.0.0")], 60, None)},      # weight 60, boosted to 120
+             "QB": ("plain", "q", [(None, "2.0.0")], 60, None)},      # weight 60
             [("a", "PA", 99), ("b", "QB", fix_by_b)])
 
-    def test_an_exposure_that_crosses_its_deadline_before_the_next_window_wins(self):
-        # day 0, b's next window is day 3: fix_by 2 passes before it -> 60 x 2 = 120 > 100
-        self.assertEqual([u["deployment_id"] for u in plan_upgrades(0, 1, self.fleet(2))], ["b"])
+    def test_no_next_window_deadline_boost_is_applied(self):
+        self.assertEqual([u["deployment_id"] for u in plan_upgrades(0, 1, self.fleet(2))], ["a"])
 
     def test_the_deadline_on_the_next_window_day_is_not_boosted(self):
         self.assertEqual([u["deployment_id"] for u in plan_upgrades(0, 1, self.fleet(3))], ["a"])
