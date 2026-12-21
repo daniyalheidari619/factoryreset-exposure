@@ -17,7 +17,6 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
   W7/RA5 3 profiles 720/720 as_of byte-identical, RA4 token rotation 401). Co-lead CONFIRMED. Planner H1s3 (requirement-aware slot greedy + deadline boost):
   5-seed loss vs s3-baseline standard 184.08M->82.06M (-55.4%), shared 286.76M->101.65M (-64.6%), staggered 275.48M->86.47M (-68.6%).
   Dropped: H2s3 (time), H3s3 (standard +2.93%); H4s3 e10932e not measured (stop rule, D19). Plan/briefs: band-work/run/s3-*.md.
-
 ## Work items (stage 4)
 | WI-4.0 copy s3-final -> stage-4/ | builder | stage-4/ | - | DONE 7ccb42c (blobs identical to s3-final stage-3, lead-checked) |
 | WI-4.1 moment timeline core + new routes | builder | store/history/domain/journal/transfer/api/validation | X5-X9,X12-X15,X19 | d98b141 (237 OK; samples s1-s4 pass; world_4 audit 8 quarters; round trip byte-identical; s3 import fixture; X15 in-process: plans 0.52-0.71 s baseline, reads <= 0.29 s, export 0.18 s, import <= 3.7 s); verifier light probes on d98b141 all pass except X19 (d) 21/23 + roundtrip 13/13; X13 probe_s4_import 13/13 + world_4.audit oracle 2/2 PASS (d98b141); 81e805d light PASS: retry 23/23 (X19 closed), import 13/13, roundtrip 13/13, records/window/known/acceptances/ecosystem 0 FAIL; probe_s4_timeline 26/26; per-call timing std s1 slowest 0.074 s (13,039 calls) |
