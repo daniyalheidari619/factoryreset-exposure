@@ -381,6 +381,43 @@ class SlotIdentityAndControlsTests(unittest.TestCase):
         self.assertEqual(check_plan(0, 1, view, []), [])
 
 
+class DeadlineBoostTests(unittest.TestCase):
+    """H4s2: only an exposure that crosses its deadline before the next window is boosted."""
+
+    def fleet(self, fix_by_b, windows_b=(0, 3), day_windows=(0, 3)):
+        deployments = {"a": (1, day_windows, False, {("plain", "p"): "1.0.0"}),
+                       "b": (1, windows_b, False, {("plain", "q"): "1.0.0"})}
+        return make_view(
+            deployments,
+            {("plain", "p"): ["1.0.0", "2.0.0"], ("plain", "q"): ["1.0.0", "2.0.0"]},
+            {"PA": ("plain", "p", [(None, "2.0.0")], 100, None),      # weight 100
+             "QB": ("plain", "q", [(None, "2.0.0")], 60, None)},      # weight 60, boosted to 120
+            [("a", "PA", 99), ("b", "QB", fix_by_b)])
+
+    def test_an_exposure_that_crosses_its_deadline_before_the_next_window_wins(self):
+        # day 0, b's next window is day 3: fix_by 2 passes before it -> 60 x 2 = 120 > 100
+        self.assertEqual([u["deployment_id"] for u in plan_upgrades(0, 1, self.fleet(2))], ["b"])
+
+    def test_the_deadline_on_the_next_window_day_is_not_boosted(self):
+        self.assertEqual([u["deployment_id"] for u in plan_upgrades(0, 1, self.fleet(3))], ["a"])
+
+    def test_a_distant_deadline_is_not_boosted(self):
+        self.assertEqual([u["deployment_id"] for u in plan_upgrades(0, 1, self.fleet(30))], ["a"])
+
+    def test_an_overdue_exposure_is_not_boosted_again(self):
+        # on day 5 (window day) b is overdue since fix_by 2: its weight is already x5, no boost
+        view = self.fleet(2, windows_b=(5,), day_windows=(5,))
+        view["advisories"]["QB"]["severity"] = 10                     # 10 x 5 = 50 < 100
+        self.assertEqual([u["deployment_id"] for u in plan_upgrades(5, 1, view)], ["a"])
+
+    def test_the_boost_never_breaks_the_rules(self):
+        for fix_by in (0, 1, 2, 3, 30):
+            view = self.fleet(fix_by)
+            for slots in (0, 1, 2):
+                plan = plan_upgrades(0, slots, view)
+                self.assertEqual(check_plan(0, slots, view, plan), [], (fix_by, slots))
+
+
 class BudgetTests(unittest.TestCase):
     def test_maximum_volume_finishes_within_budget(self):
         for ecosystem, first, newest in (("plain", "1.0.0", "2.0.0"), ("heron", "1.0", "2.0")):
