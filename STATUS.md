@@ -15,7 +15,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 ## Work items (stage 2)
 | WI | Owner | Files | Reqs | State |
 |---|---|---|---|---|
-| WI-2.0 copy s1-final -> stage-2/ | builder | stage-2/ | - | handed over (#5) |
+| WI-2.0 copy s1-final -> stage-2/ | builder | stage-2/ | - | DONE 1ddc2b4 (byte-identical to s1-final stage-1) |
 | WI-2.1 versions.py + domain ranges | designer | exposure/{versions,domain}.py, tests/test_versions.py | T5,T6,T8-T11 | handed over (#6, after WI-2.0 sha) |
 | WI-2.2 service changes | builder | api/store/validation/journal/transfer | T0-T4,T6,T7,T13-T15 | handed over (#5) |
 | WI-2.3 dashboard | designer | exposure/dashboard.py (+1 route line) | T16 | after WI-2.1 |
@@ -23,10 +23,10 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | WI-2.5 measure world_2 | designer | outside repo run/measure | T18 | after WI-2.3 |
 
 ## Open requests
-- builder: WI-2.0 copy sha, then WI-2.2
+- builder: WI-2.2 sha
 - designer: WI-2.1 sha
 - auditor: coverage check of s2-plan.md
-- verifier: stage-2 coverage table + probes (stage-1 closeout R5 tiers / R15 nested / R7 --network none: PASS read-only on s1-final, probe_closeout.py; no stage-1 gaps)
+- verifier: run/verify/coverage-s2.md created (all PLANNED); stage-2 probes per WI as they land (stage-1 closeout R5 tiers / R15 nested / R7 --network none: PASS read-only on s1-final, probe_closeout.py; no stage-1 gaps)
 
 ## Decisions (still binding)
 - D0 Built from scratch in this room; nothing copied from practice runs.
