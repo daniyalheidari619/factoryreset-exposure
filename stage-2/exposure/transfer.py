@@ -11,6 +11,7 @@ package in it is in `plain`.
 import hashlib
 import hmac
 import json
+import re
 
 from . import validation
 from .store import Store
@@ -35,6 +36,44 @@ def dump(store):
             ).encode("ascii")
 
 
+# The field order of the stage-1 service's answers: an export holds them key-sorted, and a
+# replay must send the bytes the stage-1 service sent.
+_RELEASE = ("package", "version", "day")
+_ADVISORY = ("advisory_id", "package", "ranges", "severity", "likelihood", "published_day",
+             "exploited_day")
+_DEPLOYMENT = ("deployment_id", "team_id", "criticality", "windows", "packages", "last_scan_day")
+_STAGE_1_ANSWERS = (
+    (re.compile(r"/releases"), "release", _RELEASE),
+    (re.compile(r"/advisories"), "advisory", _ADVISORY),
+    (re.compile(r"/advisories/[^/]+/exploited"), "advisory", _ADVISORY),
+    (re.compile(r"/deployments/[^/]+/(scans|changes)"), "deployment", _DEPLOYMENT),
+    (re.compile(r"/tokens"), "token", ("team_id", "role", "day")),
+    (re.compile(r"/plans"), "plan", ("day", "slots", "upgrades")),
+)
+_NESTED = {"ranges": ("introduced", "fixed"), "packages": ("package", "version"),
+           "upgrades": ("deployment_id", "package", "version")}
+
+
+def _ordered(value, order):
+    """`value` with its fields in `order` (any others after them, as they were)."""
+    first = {name: value[name] for name in order if name in value}
+    return {**first, **{k: v for k, v in value.items() if k not in first}}
+
+
+def _stage_1_answer(path, status, response):
+    """A stored stage-1 answer with its fields back in the order the stage-1 service wrote."""
+    if status not in (200, 201) or not isinstance(response, dict):
+        return response
+    for pattern, name, order in _STAGE_1_ANSWERS:
+        if pattern.fullmatch(path) and set(response) == {name}:
+            record = _ordered(response[name], order)
+            for field, inner in _NESTED.items():
+                if isinstance(record.get(field), list):
+                    record[field] = [_ordered(row, inner) for row in record[field]]
+            return {name: record}
+    return response
+
+
 def _from_stage_1(state):
     """The stage-2 state document of a stage-1 state document."""
     plain = {"ecosystem": "plain"}
@@ -47,7 +86,10 @@ def _from_stage_1(state):
         "releases": [{**plain, **row} for row in state["releases"]],
         "advisories": [{**plain, **row} for row in state["advisories"]],
         "exposures": [{**plain, **row} for row in state["exposures"]],
-        "yanks": [], "freezes": []}
+        "yanks": [], "freezes": [],
+        "keys": [{**done, "response": _stage_1_answer(done["path"], done["status"],
+                                                      done["response"])}
+                 for done in state["keys"]]}
 
 
 def load(raw):

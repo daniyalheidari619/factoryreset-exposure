@@ -116,8 +116,55 @@
   "response": "{\"plan\":{\"day\":6,\"slots\":3,\"upgrades\":[]}}"
  },
  {
-  "path": "/releases",
+  "path": "/advisories",
   "token": "feed-tok",
+  "body": {
+   "advisory_id": "A2",
+   "package": "libz",
+   "ranges": [
+    {
+     "introduced": null,
+     "fixed": "1.1.0"
+    },
+    {
+     "introduced": "1.5.0",
+     "fixed": null
+    }
+   ],
+   "severity": 95,
+   "likelihood": 7,
+   "day": 6
+  },
+  "key": "a2",
+  "status": 201,
+  "response": "{\"advisory\":{\"advisory_id\":\"A2\",\"package\":\"libz\",\"ranges\":[{\"introduced\":null,\"fixed\":\"1.1.0\"},{\"introduced\":\"1.5.0\",\"fixed\":null}],\"severity\":95,\"likelihood\":7,\"published_day\":6,\"exploited_day\":null}}"
+ },
+ {
+  "path": "/tokens",
+  "token": "ops-tok",
+  "body": {
+   "role": "feed",
+   "token": "feed-tok-2",
+   "day": 6
+  },
+  "key": "t2",
+  "status": 200,
+  "response": "{\"token\":{\"role\":\"feed\",\"day\":6}}"
+ },
+ {
+  "path": "/plans",
+  "token": "ops-tok",
+  "body": {
+   "day": 7,
+   "slots": 3
+  },
+  "key": "p2",
+  "status": 201,
+  "response": "{\"plan\":{\"day\":7,\"slots\":3,\"upgrades\":[{\"deployment_id\":\"d1\",\"package\":\"libz\",\"version\":\"1.2.0\"}]}}"
+ },
+ {
+  "path": "/releases",
+  "token": "feed-tok-2",
   "body": {
    "package": "libz",
    "version": "9.9.9",

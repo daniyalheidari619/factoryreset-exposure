@@ -370,30 +370,33 @@ class StageOneImportTests(Stage2):
                                             "version": "1.0.0"}])
         self.assertEqual(dep["last_scan_day"], 2)
         listed = self.exposures()
-        self.assertEqual(len(listed), 1)
+        self.assertEqual([e["advisory_id"] for e in listed], ["A1", "A2"])
         self.assertEqual((listed[0]["ecosystem"], listed[0]["exploited"], listed[0]["overdue"]),
                          ("plain", True, False))
-        self.assertEqual(self.ok(self.node.call("GET", "/summary", OPS), 200)["day"], 6)
+        self.assertEqual(self.ok(self.node.call("GET", "/summary", OPS), 200)["day"], 7)
         self.assertEqual(self.ok(self.node.call("GET", "/deployments/d2", "tok-t2b"), 200)
                          ["deployment"]["criticality"], 2)
         self.code(self.node.call("GET", "/deployments/d2", "tok-t2"), 401, "unauthenticated")
-        self.code(self.node.post("/plans", OPS, {"day": 6, "slots": 1}), 409, "already_planned")
+        self.code(self.node.post("/plans", OPS, {"day": 7, "slots": 1}), 409, "already_planned")
+        self.code(self.node.post("/releases", FEED, {"package": "x", "version": "1.0.0", "day": 7}),
+                  401, "unauthenticated")            # the feed's first token was replaced
         # the quarter continues, in any ecosystem
-        self.ok(self.node.post("/releases", FEED, {"ecosystem": "wren", "package": "libz",
+        self.ok(self.node.post("/releases", "feed-tok-2", {"ecosystem": "wren", "package": "libz",
                                                    "version": "1.0.0", "day": 7}), 201)
-        self.ok(self.node.post("/releases", FEED, {"package": "libz", "version": "1.3.0",
+        self.ok(self.node.post("/releases", "feed-tok-2", {"package": "libz", "version": "1.3.0",
                                                    "day": 7}), 201)
         self.ok(self.scan("d1", ("plain", "libz", "1.3.0"), ("wren", "libz", "1.0.0"), day=8), 200)
         self.assertEqual(self.exposures(), [])
 
-    def test_responses_completed_before_the_export_replay_as_they_were(self):
+    def test_responses_completed_before_the_export_replay_byte_for_byte(self):
         export, requests = self.fixture()
         self.assertEqual(self.raw(self.node, "POST", "/_test/import", data=export)[0], 204)
         for item in requests:
-            status, text = self.raw(self.node, "POST", item["path"], item["token"], item["body"],
+            token = {"feed-tok": "feed-tok-2"}.get(item["token"], item["token"])   # rotated at day 6
+            status, text = self.raw(self.node, "POST", item["path"], token, item["body"],
                                     item["key"])
             self.assertEqual(status, item["status"], item)
-            self.assertEqual(json.loads(text), json.loads(item["response"]), item)
+            self.assertEqual(text, item["response"].encode(), item)       # byte for byte
 
     def test_a_tampered_or_relabeled_stage_one_document_is_refused(self):
         export, _ = self.fixture()
