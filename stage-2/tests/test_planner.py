@@ -53,7 +53,7 @@ def heron_fleet(count=4, running="1.0", fixed="2.0", releases=("1.0", "1.5", "2.
 
 
 class PolicyTests(unittest.TestCase):
-    def test_oldest_closing_release_by_weight_then_ids(self):
+    def test_highest_weight_then_safe_newest_release_by_pair_order(self):
         view = make_view(
             {"d2": (1, [0], False, {("plain", "p"): "1.0.0"}),
              "d1": (1, [0], False, {("plain", "p"): "1.0.0"}),
@@ -64,17 +64,24 @@ class PolicyTests(unittest.TestCase):
             [("d2", "B", 9), ("d1", "B", 9), ("d1", "A", 9), ("d3", "A", 9)])
         self.assertEqual(plan_upgrades(0, 10, view), [
             up("d3", "plain", "p", "3.0.0"),     # weight 50 first
-            up("d1", "plain", "p", "3.0.0"),     # weight 10: advisory A before B, one per pair
-            up("d2", "plain", "p", "2.0.0")])
+            up("d1", "plain", "p", "3.0.0"),     # aggregate weight across A and B
+            up("d2", "plain", "p", "3.0.0")])
         self.assertEqual(plan_upgrades(0, 2, view), [
             up("d3", "plain", "p", "3.0.0"), up("d1", "plain", "p", "3.0.0")])
+
+    def test_yanked_running_version_can_upgrade_to_a_safe_release(self):
+        view = heron_fleet(1, running="1.5")
+        view["releases"][("heron", "libz")] = [
+            row for row in view["releases"][("heron", "libz")] if row[1] != "1.5"
+        ]
+        self.assertEqual(plan_upgrades(0, 1, view), [up("d1", "heron", "libz", "2.1")])
 
     def test_windows_and_freezes(self):
         view = heron_fleet(3)
         view["deployments"]["d2"]["windows"] = {1}
         view["deployments"]["d3"]["frozen"] = True
-        self.assertEqual(plan_upgrades(7, 5, view), [up("d1", "heron", "libz", "2.0")])
-        self.assertEqual(plan_upgrades(8, 5, view), [up("d2", "heron", "libz", "2.0")])
+        self.assertEqual(plan_upgrades(7, 5, view), [up("d1", "heron", "libz", "2.1")])
+        self.assertEqual(plan_upgrades(8, 5, view), [up("d2", "heron", "libz", "2.1")])
         self.assertEqual(plan_upgrades(0, 0, view), [])
 
     def test_an_upgrade_names_the_release_as_released(self):
@@ -93,7 +100,7 @@ class PolicyTests(unittest.TestCase):
              "H": ("heron", "libz", [(None, "1!0.1")], 20, None)},
             [("d1", "W", 9), ("d1", "C", 9), ("d1", "H", 9)])
         self.assertEqual(plan_upgrades(0, 9, view), [
-            up("d1", "wren", "libz", "1.1.0-rc.1"), up("d1", "crane", "libz", "1.0-2"),
+            up("d1", "wren", "libz", "1.1.0"), up("d1", "crane", "libz", "1.0-2"),
             up("d1", "heron", "libz", "1!0.1")])
 
     def test_upgrades_of_one_package_to_one_version_share_a_slot(self):
@@ -103,9 +110,9 @@ class PolicyTests(unittest.TestCase):
         view["exposures"][3] = {"deployment_id": "d4", "advisory_id": "B", "fix_by": 99}
         got = plan_upgrades(0, 2, view)
         self.assertEqual(sorted((u["deployment_id"], u["version"]) for u in got),
-                         [("d1", "2.0"), ("d2", "2.0"), ("d3", "2.0"), ("d4", "2.1")])
-        self.assertEqual(slots_taken([("heron", "libz", key("heron", u["version"])) for u in got]), 2)
-        self.assertEqual(len(plan_upgrades(0, 1, view)), 3)     # d4 needs a second slot
+                         [("d1", "2.1"), ("d2", "2.1"), ("d3", "2.1"), ("d4", "2.1")])
+        self.assertEqual(slots_taken([("heron", "libz", key("heron", u["version"])) for u in got]), 1)
+        self.assertEqual(len(plan_upgrades(0, 1, view)), 4)     # all four upgrades share 2.1
 
     def test_plain_upgrades_each_take_a_slot_and_ecosystems_do_not_share(self):
         plain = make_view({f"d{i}": (1, [0], False, {("plain", "p"): "1.0.0"}) for i in (1, 2, 3)},
@@ -152,8 +159,8 @@ class PolicyTests(unittest.TestCase):
 
 
 def _naive(day, slots, view):
-    """The policy written plainly, recounting slots for every candidate."""
-    rows = []
+    """Brute-force H1/H4b oracle, recounting every version and slot from scratch."""
+    pairs = {}
     for exposure in view["exposures"]:
         deployment = view["deployments"][exposure["deployment_id"]]
         advisory = view["advisories"][exposure["advisory_id"]]
@@ -161,25 +168,64 @@ def _naive(day, slots, view):
         if deployment["frozen"] or day % 7 not in deployment["windows"] \
                 or name not in deployment["packages"]:
             continue
-        running = deployment["packages"][name]
-        closing = [(k, t) for k, t in sorted(view["releases"].get(name, ()))
-                   if k > running and not inside(k, advisory["ranges"])]
-        if closing:
-            rows.append((-weight(deployment["criticality"], advisory["severity"],
-                                 advisory["exploited_day"], exposure["fix_by"], day),
-                         exposure["deployment_id"], exposure["advisory_id"], closing))
-    rows.sort(key=lambda r: r[:3])
-    plan, entries = [], []
-    for _, dep, adv, closing in rows:
-        advisory = view["advisories"][adv]
+        pairs.setdefault((exposure["deployment_id"], *name), []).append(
+            (advisory, weight(deployment["criticality"], advisory["severity"],
+                              advisory["exploited_day"], exposure["fix_by"], day))
+        )
+
+    known = {}
+    for advisory in view["advisories"].values():
         name = (advisory["ecosystem"], advisory["package"])
+        known.setdefault(name, []).append(advisory["ranges"])
+
+    candidates = []
+    for (dep, ecosystem, package), items in pairs.items():
+        name = (ecosystem, package)
+        running = view["deployments"][dep]["packages"][name]
+        releases = [(key, text) for key, text in view["releases"].get(name, ())
+                    if key > running]
+        ranked = []
+        for key, text in releases:
+            closed = [(advisory, item_weight) for advisory, item_weight in items
+                      if not inside(key, advisory["ranges"])]
+            if not closed:
+                continue
+            closed_weight = sum(item_weight for _, item_weight in closed)
+            outside_known = all(
+                not inside(key, advisory_ranges)
+                for advisory_ranges in known.get(name, ())
+            )
+            ranked.append(((closed_weight, outside_known, -len(items) + len(closed), key),
+                           key, text))
+        if ranked:
+            ranked.sort(reverse=True)
+            candidates.append((-ranked[0][0][0], dep, ecosystem, package, ranked))
+    candidates.sort(key=lambda row: row[:4])
+
+    plan, entries = [], []
+    for _, dep, ecosystem, package, ranked in candidates:
+        name = (ecosystem, package)
         if any(u["deployment_id"] == dep and (u["ecosystem"], u["package"]) == name for u in plan):
             continue
-        for k, t in closing:
-            if slots_taken(entries + [(*name, k)]) <= slots:
-                plan.append(up(dep, *name, t))
-                entries.append((*name, k))
-                break
+        shared_keys = {key for eco, pkg, key in entries
+                       if eco == ecosystem and pkg == package and ecosystem != "plain"}
+        available = [row for row in ranked if slots_taken(entries + [(ecosystem, package, row[1])])
+                     <= slots]
+        if slots_taken(entries) >= slots:
+            available = [row for row in ranked if row[1] in shared_keys]
+        if not available:
+            continue
+        best_score = max(row[0][0] for row in available)
+        tied = [row for row in available if row[0][0] == best_score]
+        tied.sort(key=lambda row: (
+            row[1] in shared_keys,
+            row[0][1],
+            row[0][2],
+            row[1],
+        ), reverse=True)
+        key, text = tied[0][1], tied[0][2]
+        plan.append(up(dep, ecosystem, package, text))
+        entries.append((ecosystem, package, key))
     return plan
 
 
@@ -222,7 +268,7 @@ class FuzzTests(unittest.TestCase):
                     exposures.append((dep, adv, rng.randrange(12)))
         return make_view(deployments, releases, advisories, exposures)
 
-    def test_random_views_match_the_plain_policy_and_pass_the_checker(self):
+    def test_random_views_match_h1_h4b_oracle_and_pass_the_checker(self):
         rng = random.Random(23)
         for case in range(400):
             view = self.view(rng)
