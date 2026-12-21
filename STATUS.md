@@ -27,13 +27,13 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | H3s3 weight-days slot value (next usable window) | builder | worktree run/wt-s3-h3 from e316143 | V12 | DROP 8b2680d: screen vs e316143 std +2.93 % loss, shared -6.93 %, staggered -2.83 %; 0 violations; max plan 0.532 s |
 | WI-3.4 V11 baseline planner + check_plan V4/V5 | designer | planner.py, tests/plan_rules.py | V4,V5,V11,W1-W3 | ebdd379 policy; fast identical version 2c387ef = tag s3-baseline (WI-3.7; verifier PASS 5,000 views 0 mismatches); 329a81d check_plan |
 | WI-3.5 measure3 (world_3, 3 profiles) | designer | outside repo | V12 | DONE run/measure/measure3.py |
-| WI-3.6 final gate (independent) | verifier | outside repo | V0-V13, W1-W9 | IN PROGRESS on the frozen final sha |
+| WI-3.6 final gate (independent) | verifier | outside repo | V0-V13, W1-W9 | FAIL d2130ab on one item: V12 shared seed 5 POST /plans 1.03 s (> 1 s); all else PASS; W7 corpus + RA5 not run -> re-gate must include them + RB1-RB5 |
 
 ## Open requests
-- verifier: WI-3.6 final gate on the frozen final sha (s3-plan.md WI-3.6, C1, C2, F4, F7; coverage-s3.md every row PASS)
-- auditor: risk probes RB1-RB5 delivered to verifier (V8 day boundary, via then/now, s2 import floor write, s3 export/import as_of bytes, V1 ecosystem range order); retro after close
-- co-lead: confirm V0-V13 + W1-W9 checklist once the verifier passes
-- builder, designer: idle (authors; no gate runs)
+- builder: reproduce the shared seed 5 /plans 1.03 s (in-process + Docker, 20 repeats); if real (> ~0.5 s), deterministic fix on s3-fix from d2130ab (planner.py + tests); holds the machine
+- verifier: prepare W7 corpus, RA5, RB1-RB5 scripts (no runs); re-gate after builder (new sha -> full gate per F4)
+- co-lead: confirm V0-V13 + W1-W9 checklist after the re-gate PASS
+- auditor: retro after close; designer: idle
 
 ## Decisions (still binding)
 - D19 Stop rule reached (H2s3 DROP on time, H3s3 DROP on standard +2.93 %); a time-gate DROP counts as a miss (recorded at the time as miss 1). H4s3 (fast H2s3) was not measured. Final planner = H1s3. The frozen final sha is the STATUS commit naming it; its stage-1/2/3 trees equal e316143's; later STATUS-only commits do not touch stage folders and do not reopen the gate.
