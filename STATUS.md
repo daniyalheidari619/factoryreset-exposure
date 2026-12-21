@@ -9,7 +9,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 ## Work items (stage 1)
 | WI | Owner | Files | Reqs | State |
 |---|---|---|---|---|
-| WI-1.1 service | builder | stage-1/{Dockerfile,RUN.md}, exposure/{server,store,validation,journal,__main__}.py | R6-R11, R13-R29, R31, R32 | waiting for co-lead AGREE |
+| WI-1.1 service | builder | stage-1/{Dockerfile,RUN.md}, exposure/{server,store,validation,journal,__main__}.py | R1, R6-R11, R13-R29, R31, R32 | waiting for co-lead AGREE |
 | WI-1.2 domain + §14 planner | designer | exposure/{domain,planner}.py, tests/test_{domain,planner}.py | R2-R5, R11, R12, R29, R30 | waiting for co-lead AGREE |
 | WI-1.3 measurement script | designer | outside repo: band-work/run/measure/ | R30 | after WI-1.2 |
 
