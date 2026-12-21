@@ -4,7 +4,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 
 ## Current
 - Stage 1: CLOSED at 8c0ea3f (tag s1-final). Stage 2: CLOSED at c7863e9 (tag s2-final). Both folders frozen.
-- Stage 3: OPEN (building). Plan: band-work/run/s3-plan.md (V0-V13). Stage 4: spec not opened.
+- Stage 3: OPEN (building). Plan: band-work/run/s3-plan.md (V0-V13 + W1-W9 auditor amendments, run/s3-amendments.md). Stage 4: spec not opened.
 
 ## Outcomes (frozen)
 - Stage 1: verifier ALL PASS on 8c0ea3f; planner H1+H4b: 5-seed loss vs §14 default -51.1%, largest -54.3%.
@@ -29,7 +29,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 - builder: WI-3.1 sha
 - designer: WI-3.2 sha
 - verifier: inherited probes on the WI-3.0 copy (F6)
-- auditor: coverage check of s3-plan.md + riskiest stage-3 requirements now (F3)
+- auditor: riskiest stage-3 requirements with concrete inputs (F3); coverage check delivered as W1-W9
 - auditor: stage-2 retro (applied at stage-3 start)
 
 ## Decisions (still binding)
