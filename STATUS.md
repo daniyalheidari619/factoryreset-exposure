@@ -31,7 +31,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 
 ## Open requests
 - builder: reproduce the shared seed 5 /plans 1.03 s (in-process + Docker, 20 repeats); if real (> ~0.5 s), deterministic fix on s3-fix from d2130ab (planner.py + tests); holds the machine
-- verifier: prepare W7 corpus, RA5, RB1-RB5 scripts (no runs); re-gate after builder (new sha -> full gate per F4)
+- verifier: RB1-RB5 62/62 PASS on d2130ab (probe_aud5.py); prepare W7 corpus + RA5 scripts (no runs); re-gate after builder (new sha -> full gate per F4)
 - co-lead: confirm V0-V13 + W1-W9 checklist after the re-gate PASS
 - auditor: retro after close; designer: idle
 
