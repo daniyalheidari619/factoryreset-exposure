@@ -223,7 +223,9 @@ class CombinedScanTests(Stage3):
         self.assertEqual(self.vias(), {})                          # the exposure closed with it
 
 
-class StageTwoImportTests(Stage3):
+class ImportHelpers:
+    """Reading the stage-1 and stage-2 export fixtures and importing them."""
+
     def fixture(self):
         with open(os.path.join(FIXTURES, "stage2_export.json"), "rb") as handle:
             export = handle.read()
@@ -249,6 +251,8 @@ class StageTwoImportTests(Stage3):
         self.assertEqual(self.raw(self.node, "POST", "/_test/import", data=export)[0], 204)
         return export, requests
 
+
+class StageTwoImportTests(ImportHelpers, Stage3):
     def test_every_response_before_the_export_replays_byte_for_byte(self):
         _, requests = self.imported()
         for item in requests:

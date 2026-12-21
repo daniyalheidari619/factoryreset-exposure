@@ -163,10 +163,20 @@ class Service:
 
     # ---- reads ------------------------------------------------------------------------
 
-    def _get_deployment(self, route, args, _url, headers, _raw):
+    def _as_of(self, as_of):
+        """`as_of` when it names a day that can be read, else the 422."""
+        if as_of is not None and not self.store.history_floor <= as_of <= self.store.day:
+            raise validation.Invalid(
+                f"as_of must be a day from {self.store.history_floor} to {self.store.day}")
+        return as_of
+
+    def _get_deployment(self, route, args, url, headers, _raw):
         caller = self._authenticate(route, headers)
         found = self._path_target(route, args, caller)
-        return 200, {"deployment": self.store.deployment_doc(found["deployment_id"])}
+        as_of = self._as_of(validation.parse_as_of(parse_qs(url.query, keep_blank_values=True)))
+        if as_of is None:
+            return 200, {"deployment": self.store.deployment_doc(found["deployment_id"])}
+        return 200, {"deployment": self.store.deployment_doc_at(found["deployment_id"], as_of)}
 
     def _get_advisory(self, route, args, _url, headers, _raw):
         caller = self._authenticate(route, headers)
@@ -177,17 +187,23 @@ class Service:
         caller = self._authenticate(route, headers)
         query = parse_qs(url.query, keep_blank_values=True)
         team_id = caller[5:] if caller.startswith("team:") else None
-        dep_id, ecosystem, limit, after = validation.parse_exposure_query(query)
+        dep_id, ecosystem, limit, after, as_of = validation.parse_exposure_query(query)
+        as_of = self._as_of(as_of)
         if dep_id is not None:
             found = self.store.deployments.get(dep_id)
             if found is None or (team_id is not None and found["team_id"] != team_id):
                 raise Refused(404, "not_found", "no such deployment")
-        listed, more = self.store.exposure_page(team_id, dep_id, ecosystem, after, limit)
+        if as_of is None:
+            listed, more = self.store.exposure_page(team_id, dep_id, ecosystem, after, limit)
+        else:
+            listed, more = self.store.exposure_page_at(team_id, dep_id, ecosystem, after, limit,
+                                                       as_of)
         return 200, {"exposures": listed, "has_more": more}
 
-    def _get_summary(self, route, _args, _url, headers, _raw):
+    def _get_summary(self, route, _args, url, headers, _raw):
         self._authenticate(route, headers)
-        return 200, self.store.summary()
+        as_of = self._as_of(validation.parse_as_of(parse_qs(url.query, keep_blank_values=True)))
+        return 200, self.store.summary() if as_of is None else self.store.summary_at(as_of)
 
     # ---- changes ----------------------------------------------------------------------
 

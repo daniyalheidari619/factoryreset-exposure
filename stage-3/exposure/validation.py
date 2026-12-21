@@ -307,11 +307,23 @@ def parse_reset(body):
             "scanner_token": body["scanner_token"], "ops_token": body["ops_token"]}
 
 
+def parse_as_of(query):
+    """The `as_of` query value: a day (a whole number), or None when absent."""
+    values = query.get("as_of", [])
+    if len(values) > 1:
+        raise Invalid("as_of is given more than once")
+    if not values:
+        return None
+    if not re.fullmatch(r"[0-9]{1,18}", values[0]):
+        raise Invalid("as_of must be a day: a whole number of 0 or more")
+    return int(values[0])
+
+
 def parse_exposure_query(query):
     """The query of GET /exposures: `query` maps a name to its list of values.
 
     Returns (deployment_id or None, ecosystem or None, limit,
-    (deployment_id, advisory_id) or None).
+    (deployment_id, advisory_id) or None, as_of or None).
     """
     for name in ("deployment_id", "limit", "after", "ecosystem"):
         if len(query.get(name, ())) > 1:
@@ -325,10 +337,11 @@ def parse_exposure_query(query):
         if len(parts) != 2 or not all(IDENT.fullmatch(p) for p in parts):
             raise Invalid("after must be <deployment_id>/<advisory_id>")
         after = (parts[0], parts[1])
+    as_of = parse_as_of(query)
     dep_id = query.get("deployment_id", [None])[0]
     if dep_id is not None and not IDENT.fullmatch(dep_id):
         raise Invalid("deployment_id is not an id")
     ecosystem = query.get("ecosystem", [None])[0]
     if ecosystem is not None:
         ecosystem_name(ecosystem)
-    return dep_id, ecosystem, int(limit), after
+    return dep_id, ecosystem, int(limit), after, as_of

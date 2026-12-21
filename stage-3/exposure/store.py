@@ -16,6 +16,7 @@ from functools import lru_cache
 from types import SimpleNamespace
 
 from . import deps, domain, versions
+from .history import CRITICALITY, FIX_BY, LAST_SCAN, PACKAGES, VIA, WINDOWS, History
 
 
 @lru_cache(maxsize=None)
@@ -50,6 +51,8 @@ class Store:  # pylint: disable=too-many-instance-attributes,too-many-public-met
         self._key_text = {}             # the same, as the JSON text an export holds
         self._summary = (None, None)    # (changes, answer)
         self.history_floor = 0          # the earliest day `as_of` may read (imports raise it)
+        self.history = History()
+        self._summary_at = {}           # day -> (changes it was made at, answer)
 
     # ---- building ---------------------------------------------------------------------
 
@@ -68,6 +71,7 @@ class Store:  # pylint: disable=too-many-instance-attributes,too-many-public-met
                 "criticality": row["criticality"], "windows": list(row["windows"]),
                 "packages": {}, "last_scan_day": None, "via": {}}
         store.dep_order = sorted(store.deployments)
+        store.history = History.starting_at(0, store.deployments, {})
         return store
 
     def to_doc(self):
@@ -88,6 +92,7 @@ class Store:  # pylint: disable=too-many-instance-attributes,too-many-public-met
                            "opened_day": e["opened_day"], "fix_by": e["fix_by"]}
                           for d in self.dep_order for a, e in sorted(self.exposures.get(d, {}).items())],
             "plans": [self.plans[d] for d in sorted(self.plans)],
+            "history": self.history.to_doc(self.dep_order),
             "changes": self.change_log, "keys": list(self.keys.values())}
 
     @classmethod
@@ -119,6 +124,9 @@ class Store:  # pylint: disable=too-many-instance-attributes,too-many-public-met
                 "opened_day": row["opened_day"], "fix_by": row["fix_by"]}
         for record in store.deployments.values():
             record["via"] = store._via(record["packages"])
+        store.history = (History.from_doc(doc["history"], vkey) if "history" in doc else
+                         History.starting_at(store.history_floor, store.deployments,
+                                             store.exposures))
         store.plans = {plan["day"]: plan for plan in doc["plans"]}
         store.change_log = list(doc["changes"])
         store.keys = {(k["caller"], k["key"]): k for k in doc["keys"]}
@@ -167,8 +175,10 @@ class Store:  # pylint: disable=too-many-instance-attributes,too-many-public-met
         for dep_id in self.dep_order:
             running = self.deployments[dep_id]["packages"].get(name)
             if running is not None and domain.inside(running[0], advisory["parsed"]):
-                self.exposures.setdefault(dep_id, {})[advisory["advisory_id"]] = \
+                opened = self.exposures.setdefault(dep_id, {})[advisory["advisory_id"]] = \
                     self._opened(advisory, running, entry["day"])
+                self.history.open(dep_id, advisory["advisory_id"], entry["day"],
+                                  opened["fix_by"], running[1])
 
     def _add_advisory(self, row):
         advisory = {**row, "parsed": domain.parse_ranges(row["ecosystem"], row["ranges"])}
@@ -205,6 +215,15 @@ class Store:  # pylint: disable=too-many-instance-attributes,too-many-public-met
                                           "version": running[1]}
                 else:
                     found[advisory_id] = self._opened(advisory, running, day)
+        for advisory_id in held:
+            if advisory_id not in found:
+                self.history.close(dep_id, advisory_id, day)
+        for advisory_id, exposure in found.items():
+            if advisory_id not in held:
+                self.history.open(dep_id, advisory_id, day, exposure["fix_by"], exposure["version"])
+            elif exposure["version"] != held[advisory_id]["version"]:
+                self.history.moved(dep_id, advisory_id, day, exposure["version"])
+        self.history.record(dep_id, day, record)
         if found:
             self.exposures[dep_id] = found
         else:
@@ -215,6 +234,7 @@ class Store:  # pylint: disable=too-many-instance-attributes,too-many-public-met
         for name in ("criticality", "windows"):
             if name in entry:
                 record[name] = list(entry[name]) if name == "windows" else entry[name]
+        self.history.record(entry["deployment_id"], entry["day"], record)
         self.change_log.append({k: v for k, v in entry.items() if k not in ("op", "done")})
 
     def _apply_token(self, entry):
@@ -312,6 +332,84 @@ class Store:  # pylint: disable=too-many-instance-attributes,too-many-public-met
                     return listed, True
                 listed.append(self.exposure_doc(current, advisory_id, held[advisory_id]))
         return listed, False
+
+    # ---- reading the past (`as_of`) ----------------------------------------------------
+
+    def _snapshot_via(self, snapshot):
+        """The via map of a deployment snapshot, worked out once."""
+        if snapshot[VIA] is None:
+            snapshot[VIA] = self._via(snapshot[PACKAGES])
+        return snapshot[VIA]
+
+    def exposure_doc_at(self, dep_id, advisory_id, episode, day, snapshot):
+        """An exposure as it stood at the end of `day`."""
+        advisory = self.advisories[advisory_id]
+        name = (advisory["ecosystem"], advisory["package"])
+        exploited = advisory["exploited_day"]
+        return {"deployment_id": dep_id, "advisory_id": advisory_id,
+                "ecosystem": name[0], "package": name[1],
+                "version": self.history.version_at(episode, day),
+                "via": self._snapshot_via(snapshot).get(name, []),
+                "opened_day": episode[0], "fix_by": episode[FIX_BY],
+                "exploited": exploited is not None and exploited <= day,
+                "overdue": day > episode[FIX_BY]}
+
+    def exposure_page_at(self, team_id, dep_id, ecosystem, after, limit, day):
+        """`exposure_page` for the end of `day`."""
+        listed = []
+        for current in ([dep_id] if dep_id else self.dep_order):
+            if team_id is not None and self.deployments[current]["team_id"] != team_id:
+                continue
+            if after is not None and current < after[0]:
+                continue
+            snapshot = None
+            for advisory_id in sorted(self.history.episodes.get(current, ())):
+                if after is not None and (current, advisory_id) <= after:
+                    continue
+                episode = self.history.episode_at(current, advisory_id, day)
+                if episode is None or (ecosystem is not None
+                                       and self.advisories[advisory_id]["ecosystem"] != ecosystem):
+                    continue
+                if len(listed) == limit:
+                    return listed, True
+                if snapshot is None:
+                    snapshot = self.history.snapshot_at(current, day)
+                listed.append(self.exposure_doc_at(current, advisory_id, episode, day, snapshot))
+        return listed, False
+
+    def summary_at(self, day):
+        """`summary` for the end of `day`, with the weights of that day."""
+        cached = self._summary_at.get(day)
+        stamp = self.changes if day == self.day else None
+        if cached is not None and cached[0] == stamp:
+            return cached[1]
+        open_count = overdue = exploited_open = risk = 0
+        for dep_id, by_advisory in self.history.episodes.items():
+            criticality = self.history.snapshot_at(dep_id, day)[CRITICALITY]
+            for advisory_id in by_advisory:
+                episode = self.history.episode_at(dep_id, advisory_id, day)
+                if episode is None:
+                    continue
+                advisory = self.advisories[advisory_id]
+                exploited = advisory["exploited_day"]
+                open_count += 1
+                overdue += day > episode[FIX_BY]
+                exploited_open += exploited is not None and exploited <= day
+                risk += domain.weight(criticality, advisory["severity"], exploited,
+                                      episode[FIX_BY], day)
+        answer = {"day": day, "open_exposures": open_count, "overdue": overdue,
+                  "exploited_open": exploited_open, "risk": risk}
+        self._summary_at[day] = (stamp, answer)
+        return answer
+
+    def deployment_doc_at(self, dep_id, day):
+        """A deployment as it stood at the end of `day`."""
+        snapshot = self.history.snapshot_at(dep_id, day)
+        return {"deployment_id": dep_id, "team_id": self.deployments[dep_id]["team_id"],
+                "criticality": snapshot[CRITICALITY], "windows": list(snapshot[WINDOWS]),
+                "packages": [{"ecosystem": e, "package": p, "version": text}
+                             for (e, p), (_, text) in sorted(snapshot[PACKAGES].items())],
+                "last_scan_day": snapshot[LAST_SCAN]}
 
     def summary(self):
         """The fleet as of the highest accepted day (spec §11)."""
