@@ -1,4 +1,23 @@
-"""Stage 3's rule-aware, exposure-ordered starting policy."""
+"""Stage 3's rule-aware, exposure-ordered starting policy.
+
+The policy is the spec's "A starting policy" (V11): walk the open exposures by descending
+weight, then deployment and advisory id, adding the oldest rule-3-allowed single upgrade that
+closes each; repeat while a walk adds something; when it adds nothing, add the fewest-upgrade
+closing set (fewest new slots, then the lexically oldest) of the first exposure that has one;
+stop when there is none. Slot accounting is plan-wide: plain upgrades cost one each, a shared
+package/version slot is reused.
+
+Only its speed is engineered. What the policy decides is fixed by the rules of `deps`:
+
+* a single upgrade is checked against the requirements it touches (what it requires, and what
+  requires it) instead of through `deps.allowed` for every release, and the allowed releases of
+  a deployment's package are remembered until the deployment is upgraded again;
+* whether an exposure has a closing set is first decided by `_Choice`, a constraint solver over
+  the versions the deployment's packages may end up at; `deps.closing_sets` is called only when
+  one exists, to choose the set, so the plan is the one it would give. A deployment that has no
+  set stays without one for any budget no larger, so it is not asked again until one of its
+  packages is upgraded.
+"""
 
 from bisect import bisect_right
 from collections.abc import Mapping
@@ -15,6 +34,270 @@ def _field(value, name):
     if isinstance(value, Mapping):
         return value[name]
     return getattr(value, name)
+
+
+class _Choice:
+    """The versions a deployment's packages may end up at, as a constraint problem.
+
+    A set of upgrades is a version for each package that takes part in requirements. A
+    requirement between two packages binds only when one of them changes. `solutions` narrows
+    every package's versions until each has one that goes with the others' and branches
+    where several remain.
+    """
+
+    def __init__(self, plan, domains, current, planned):
+        self.plan = plan
+        self.planned = planned    # packages the plan already upgrades: fixed, and not counted
+        self.domains = domains
+        self.current = current
+        self.fits = {}
+        for node, values in domains.items():
+            # A changed package whose requirement names a package the deployment lacks.
+            values.difference_update(
+                version for version in list(values) if version != current[node]
+                and any(required not in domains for required in plan.requirements_on(node, version)))
+        self.neighbours = {node: set() for node in domains}
+        for node, values in domains.items():
+            for version in values:
+                for required in plan.requirements_on(node, version):
+                    if required in domains:
+                        self.neighbours[node].add(required)
+                        self.neighbours[required].add(node)
+        self.initial = {node: frozenset(values) for node, values in domains.items()}
+
+    def signature(self):
+        """What the problem is, so that deployments running the same versions share an answer."""
+        return tuple(sorted(
+            (node, self.current[node], tuple(sorted(values)), node in self.planned)
+            for node, values in self.domains.items()))
+
+    def connected(self, target):
+        """Keep only the packages tied to `target` by requirements (the rest cannot matter)."""
+        near, pending = {target}, [target]
+        while pending:
+            for other in self.neighbours[pending.pop()] - near:
+                near.add(other)
+                pending.append(other)
+        self.domains = {node: values for node, values in self.domains.items() if node in near}
+
+    def solutions(self, left, limit, rank):
+        """Up to `limit` sets of upgrades with the fewest upgrades that fit in `left` new slots.
+
+        A set is {package: version} of the packages it changes. `rank(package, version)`
+        orders the versions a package is tried at (smaller first, after leaving it as it is).
+        """
+        if any(not values for values in self.domains.values()):
+            return []
+        small = self._reduced(left)
+        probe = []
+        self._enumerate({n: set(v) for n, v in small.items()}, set(small), left, None, 1,
+                        rank, probe)
+        if not probe:
+            return []
+        size = len(probe[0])
+        for fewer in range(1, size):
+            found = []
+            self._enumerate({n: set(v) for n, v in small.items()}, set(small), left, fewer, 1,
+                            rank, found)
+            if found:
+                size = fewer
+                break
+        found = []
+        self._enumerate(self.domains, set(self.domains), left, size, limit, rank, found)
+        return found or probe
+
+    def _reduced(self, left):
+        """The versions of each package with one stand-in for those that go with exactly the
+        same versions of the other packages (and cost the same)."""
+        reduced = {}
+        for node, values in self.domains.items():
+            if node in self.planned:
+                reduced[node] = set(values)
+                continue
+            first = {}
+            for version in sorted(values):
+                kind = (version == self.current[node],
+                        None if left is None else self._price(node, version),
+                        tuple(self._going_with(node, version, other)
+                              for other in sorted(self.neighbours[node])))
+                first.setdefault(kind, version)
+            reduced[node] = set(first.values())
+        return reduced
+
+    def _enumerate(self, domains, touched, left, size, limit, rank, found):
+        """Collect sets of `size` upgrades (any number when `size` is None) into `found`."""
+        if len(found) >= limit or not self._narrow(domains, touched):
+            return
+        forced = [node for node, values in domains.items()
+                  if node not in self.planned and self.current[node] not in values]
+        fixed = [node for node in forced if len(domains[node]) == 1]
+        if size is not None and len(forced) > size:
+            return
+        if left is not None and sum(
+                min(self._price(node, version) for version in domains[node])
+                for node in forced) > left:
+            return
+        if size is not None and len(fixed) == size:
+            # The upgrades are all chosen: every other package stays as it is.
+            for node, values in domains.items():
+                if node not in self.planned and node not in fixed and len(values) > 1:
+                    if self.current[node] not in values:
+                        return
+                    domains[node] = {self.current[node]}
+            if self._narrow(domains, set(domains)):
+                found.append({node: next(iter(domains[node])) for node in fixed})
+            return
+        open_nodes = [node for node, values in domains.items() if len(values) > 1]
+        if not open_nodes:
+            if size is None:
+                found.append({node: next(iter(domains[node])) for node in fixed})
+            return
+        node = min(open_nodes, key=lambda candidate: (len(domains[candidate]), candidate))
+        current = self.current[node]
+        for version in sorted(domains[node], key=lambda value: (value != current,
+                                                               rank(node, value))):
+            trial = {other: set(values) for other, values in domains.items()}
+            trial[node] = {version}
+            self._enumerate(trial, self.neighbours[node], left, size, limit, rank, found)
+            if len(found) >= limit:
+                return
+
+    def _price(self, node, version):
+        """The new slots upgrading a package to a version takes."""
+        if version == self.current[node]:
+            return 0
+        return 0 if (node[0], node[1], version) in self.plan.used_slots else 1
+
+    def _narrow(self, domains, touched):
+        """Drop the versions no choice for the other packages can go with, starting from the
+        packages whose neighbours changed; False if a package runs dry."""
+        queue = list(touched)
+        queued = set(queue)
+        while queue:
+            node = queue.pop()
+            queued.discard(node)
+            values = domains[node]
+            dropped = [version for version in values
+                       if not self._supported(node, version, domains)]
+            if dropped:
+                values.difference_update(dropped)
+                if not values:
+                    return False
+                for other in self.neighbours[node]:
+                    if other not in queued:
+                        queue.append(other)
+                        queued.add(other)
+        return True
+
+    def _supported(self, node, version, domains):
+        fits = self.fits
+        for other in self.neighbours[node]:
+            found = fits.get((node, version, other))
+            if found is None:
+                found = self._going_with(node, version, other)
+            if found.isdisjoint(domains[other]):
+                return False
+        return True
+
+    def _going_with(self, node, version, other):
+        """The versions of `other` that can run together with `node` at `version`."""
+        key = (node, version, other)
+        found = self.fits.get(key)
+        if found is None:
+            shared = (node, version, other, version == self.current[node],
+                      self.current[other], self.initial[other])
+            found = self.fits[key] = self.plan.fit_memo.get(shared)
+            if found is None:
+                found = self.fits[key] = self.plan.fit_memo[shared] = frozenset(
+                    y for y in self.initial[other] if self._fit(node, version, other, y))
+        return found
+
+    def _fit(self, node, x, other, y):
+        if x == self.current[node] and y == self.current[other]:
+            return True
+        for source, held, target, version in ((node, x, other, y), (other, y, node, x)):
+            bounds = self.plan.requirements_on(source, held).get(target)
+            if bounds is None:
+                continue
+            introduced, fixed = bounds
+            if not self.plan.releases.get(target) \
+                    or (introduced is not None and version < introduced) \
+                    or (fixed is not None and version >= fixed):
+                return False
+        return True
+
+
+class _Requirements:
+    """What the releases of a view require, and the checks built on it."""
+
+    def __init__(self, deployments, releases, requires_of, used_slots):
+        self.releases = releases
+        self.requires_of = requires_of
+        self.used_slots = used_slots     # the plan's shared slots, kept current by the planner
+        self.fit_memo = {}               # what _Choice learns about versions going together
+        self.memo = {}
+        self.constrained = set()         # packages that list a requirement or are required
+        for name, known in releases.items():
+            for release in known:
+                self._note(name, requires_of(name, release[0]))
+        for deployment in deployments.values():
+            for name, running in deployment["packages"].items():
+                self._note(name, requires_of(name, running))
+
+    def _note(self, name, requirements):
+        if requirements:
+            self.constrained.add(name)
+            self.constrained.update((name[0], required) for required, _ in requirements)
+
+    def requirements_on(self, name, version):
+        """What a release requires, as {required name: (introduced, fixed)}."""
+        found = self.memo.get((name, version))
+        if found is None:
+            found = self.memo[(name, version)] = {
+                (name[0], required): bounds
+                for required, bounds in self.requires_of(name, version) or ()}
+        return found
+
+    def holds(self, name, version, final):
+        """Whether a release's own requirements are met by the versions in `final`."""
+        for target, (introduced, fixed) in self.requirements_on(name, version).items():
+            there = final.get(target)
+            if there is None or (introduced is not None and there < introduced) \
+                    or (fixed is not None and there >= fixed) or not self.releases.get(target):
+                return False
+        return True
+
+    def incoming(self, name, final):
+        """The interval of versions of `name` that what requires it in `final` accepts."""
+        low = high = None
+        for source, version in final.items():
+            if source == name or source[0] != name[0]:
+                continue
+            bounds = self.requirements_on(source, version).get(name)
+            if bounds is not None:
+                introduced, fixed = bounds
+                if introduced is not None and (low is None or introduced > low):
+                    low = introduced
+                if fixed is not None and (high is None or fixed < high):
+                    high = fixed
+        return low, high
+
+    def choice(self, packages, planned, name, ranges):
+        """The versions the packages tied to `name` may end up at, closing it."""
+        domains, current = {}, {}
+        for node, running in packages.items():
+            if node in self.constrained:
+                current[node] = running
+                domains[node] = {planned[node]} if node in planned else {
+                    running, *(release[0] for release in self.releases.get(node, ())
+                               if release[0] > running)}
+        domains[name] = {version for version in domains[name] if version != current[name]
+                         and not inside(version, ranges)}
+        found = _Choice(self, domains, current, planned)
+        found.connected(name)
+        return found
+
+
 
 
 def plan_upgrades(day, slots, view):
@@ -34,10 +317,6 @@ def plan_upgrades(day, slots, view):
         name: sorted(releases, key=lambda release: release[0])
         for name, releases in _field(view, "releases").items()
     }
-    release_keys = {
-        name: [release[0] for release in releases]
-        for name, releases in releases_by_package.items()
-    }
     advisories = _field(view, "advisories")
     requires_of = (
         view.get("requires_of", lambda _package, _version: ())
@@ -45,6 +324,16 @@ def plan_upgrades(day, slots, view):
         else getattr(view, "requires_of", lambda _package, _version: ())
     )
     weekday = day % 7
+
+    chosen = []
+    planned_by_deployment = {}
+    used_slots = set()
+    plain_slots = 0
+    stamp = {}                  # deployment id -> upgrades planned there so far
+    allowed_cache = {}          # (deployment, package, advisory, stamp) -> allowed releases
+    incoming_cache = {}         # (deployment, package, stamp) -> interval required of it
+    no_set = {}                 # (deployment, advisory) -> (stamp, a budget no closing set fits)
+    requirements = _Requirements(deployments, releases_by_package, requires_of, used_slots)
 
     exposure_groups = {}
     open_cache = {}
@@ -70,7 +359,7 @@ def plan_upgrades(day, slots, view):
             continue
         closable = closable_cache.get(cache_key)
         if closable is None:
-            keys = release_keys.get(name, ())
+            keys = [release[0] for release in releases_by_package.get(name, ())]
             at = bisect_right(keys, running)
             closable = closable_cache[cache_key] = any(
                 not inside(version, advisory["ranges"])
@@ -95,20 +384,13 @@ def plan_upgrades(day, slots, view):
         group.sort()
     grouped = list(exposure_groups.items())
 
-    chosen = []
-    planned_by_deployment = {}
-    used_slots = set()
-    plain_slots = 0
-    single_cache = {}
-    closing_cache = {}
-    component_cache = {}
-
     def slots_used():
         return len(used_slots) + plain_slots
 
     def add_upgrade(deployment_id, name, version, text):
         nonlocal plain_slots
         planned_by_deployment.setdefault(deployment_id, {})[name] = version
+        stamp[deployment_id] = stamp.get(deployment_id, 0) + 1
         chosen.append({
             "deployment_id": deployment_id,
             "ecosystem": name[0],
@@ -123,45 +405,6 @@ def plan_upgrades(day, slots, view):
     def active(deployment):
         return not deployment["frozen"] and weekday in deployment["windows"]
 
-    def component_view(deployment_id, deployment, target):
-        """Return this target's requirement component for the deployment.
-
-        Closing-set search only reads packages connected through current or
-        available-release requirement edges. Keeping the rest of the fleet out
-        of each search avoids rebuilding irrelevant options and constraints.
-        """
-        components = component_cache.get(deployment_id)
-        if components is None:
-            graph = deps._component(
-                deployment["packages"], releases_by_package, requires_of
-            )
-            components = {}
-            for package in graph:
-                if package in components:
-                    continue
-                component = {package}
-                pending = [package]
-                while pending:
-                    node = pending.pop()
-                    for neighbor in graph[node] - component:
-                        component.add(neighbor)
-                        pending.append(neighbor)
-                frozen_component = frozenset(component)
-                for member in component:
-                    components[member] = frozen_component
-            component_cache[deployment_id] = components
-
-        names = components.get(target, frozenset((target,)))
-        packages = {
-            name: version for name, version in deployment["packages"].items()
-            if name in names
-        }
-        releases = {
-            name: values for name, values in releases_by_package.items()
-            if name in names
-        }
-        return packages, releases
-
     def next_single(exposure):
         deployment_id = exposure["deployment_id"]
         deployment = deployments.get(deployment_id)
@@ -174,52 +417,54 @@ def plan_upgrades(day, slots, view):
         if running is None or name in planned or not inside(running, advisory["ranges"]):
             return None
 
-        # A local plan change affects only this deployment's candidates. Cache
-        # the rule-3-allowed release order by its planned state; global slot
-        # accounting is applied below and remains current on every visit.
-        cache_key = (
-            deployment_id, name, exposure["advisory_id"],
-            tuple(sorted(planned.items())),
-        )
-        candidates = single_cache.get(cache_key)
-        if candidates is None:
-            candidates = single_cache[cache_key] = {
-                "release_index": 0,
-                "allowed": [],
-                "exhausted": False,
-            }
-
-        def slot_cost(version):
-            if name[0] == PLAIN:
-                return 1
-            return int((name[0], name[1], version) not in used_slots)
-
-        # Revisit cached allowed versions first: a shared slot may have become
-        # free to reuse since the previous exposure was considered.
-        for version, text in candidates["allowed"]:
-            if slots_used() + slot_cost(version) <= slots:
-                return name, version, text
-
+        # The releases that close the exposure and that rule 3 lets join the plan, oldest
+        # first, as of the deployment's plan so far; found as far as they are needed.
+        at = stamp.get(deployment_id, 0)
+        key = (deployment_id, name, exposure["advisory_id"], at)
+        state = allowed_cache.get(key)
+        if state is None:
+            state = allowed_cache[key] = [0, []]
+        interval = incoming_cache.get((deployment_id, name, at))
+        if interval is None:
+            final = dict(deployment["packages"])
+            final.update(planned)
+            interval = incoming_cache[(deployment_id, name, at)] = (
+                requirements.incoming(name, final), final)
+        (low, high), final = interval
         releases = releases_by_package.get(name, ())
-        while not candidates["exhausted"]:
-            index = candidates["release_index"]
-            if index >= len(releases):
-                candidates["exhausted"] = True
-                break
-            version, text = releases[index][0], releases[index][1]
-            candidates["release_index"] = index + 1
-            if version <= running or inside(version, advisory["ranges"]):
-                continue
-            proposed = dict(planned)
-            proposed[name] = version
-            if not deps.allowed(
-                deployment["packages"], proposed, requires_of, releases_by_package
-            ):
-                continue
-            candidates["allowed"].append((version, text))
-            if slots_used() + slot_cost(version) <= slots:
-                return name, version, text
-        return None
+        found = state[1]
+        position = 0
+        while True:
+            if position < len(found):
+                version, text = found[position]
+                position += 1
+            else:
+                while state[0] < len(releases):
+                    release = releases[state[0]]
+                    state[0] += 1
+                    version = release[0]
+                    if version <= running or inside(version, advisory["ranges"]) \
+                            or (low is not None and version < low) \
+                            or (high is not None and version >= high) \
+                            or not requirements.holds(name, version, final):
+                        continue
+                    found.append((version, release[1]))
+                    break
+                else:
+                    return None
+                version, text = found[position]
+                position += 1
+            if name[0] == PLAIN:
+                cost = 1
+            else:
+                cost = int((name[0], name[1], version) not in used_slots)
+            if slots_used() + cost <= slots:
+                proposed = dict(planned)
+                proposed[name] = version
+                if deps.allowed(
+                    deployment["packages"], proposed, requires_of, releases_by_package
+                ):
+                    return name, version, text
 
     def next_closing_set(exposure):
         deployment_id = exposure["deployment_id"]
@@ -236,27 +481,33 @@ def plan_upgrades(day, slots, view):
             return []
         planned = planned_by_deployment.get(deployment_id, {})
         remaining = slots - slots_used()
-        cache_key = (
-            deployment_id, name, tuple(advisory["ranges"]),
-            tuple(sorted(planned.items())), remaining, frozenset(used_slots),
-        )
-        cached = closing_cache.get(cache_key)
-        if cached is not None:
-            return cached
-
-        packages, releases = component_view(deployment_id, deployment, name)
-        local_planned = {
-            package: version for package, version in planned.items()
-            if package in packages
-        }
-        solutions = deps.closing_sets(
-            packages, name, advisory["ranges"], releases,
-            requires_of,
-            planned_upgrades=local_planned,
-            remaining_slots=remaining,
-            used_slots=used_slots,
-        )
-        closing_cache[cache_key] = solutions
+        failed = no_set.get((deployment_id, exposure["advisory_id"]))
+        if failed is not None and failed[0] == stamp.get(deployment_id, 0) \
+                and remaining <= failed[1]:
+            return []
+        solutions = []
+        if name not in requirements.constrained:
+            possible = any(
+                release[0] > deployment["packages"][name]
+                and not inside(release[0], advisory["ranges"])
+                and (remaining >= 1 or (
+                    name[0] != PLAIN and (name[0], name[1], release[0]) in used_slots))
+                for release in releases_by_package.get(name, ()))
+        else:
+            possible = bool(requirements.choice(
+                deployment["packages"], planned, name, advisory["ranges"]
+            ).solutions(remaining, 1, lambda _package, version: version))
+        if possible:
+            solutions = deps.closing_sets(
+                deployment["packages"], name, advisory["ranges"], releases_by_package,
+                requires_of,
+                planned_upgrades=planned,
+                remaining_slots=remaining,
+                used_slots=used_slots,
+            )
+        if not solutions:
+            no_set[(deployment_id, exposure["advisory_id"])] = (
+                stamp.get(deployment_id, 0), remaining)
         return solutions
 
     def exposure_heap():

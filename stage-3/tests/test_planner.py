@@ -10,6 +10,7 @@ from types import SimpleNamespace
 from exposure import versions
 from exposure.domain import inside, weight
 from exposure.planner import plan_upgrades
+import baseline_ref
 from plan_rules import check_plan, slots_taken
 
 
@@ -608,6 +609,79 @@ class ExposureWalkOrderTests(unittest.TestCase):
             for slots in (0, 1, 2):
                 plan = plan_upgrades(0, slots, view)
                 self.assertEqual(check_plan(0, slots, view, plan), [], (fix_by, slots))
+
+
+class EqualsReferenceTests(unittest.TestCase):
+    """The fast planner gives the plan the planner committed at ebdd379 gives (baseline_ref)."""
+    TEXTS = {"plain": ["1.0.0", "1.1.0", "1.2.0", "2.0.0"], "heron": ["1.0", "1.5", "2.0", "2.1"],
+             "wren": ["1.0.0", "1.1.0", "2.0.0", "2.1.0"]}
+
+    def view(self, rng):
+        """Packages p0.. of three ecosystems, releases requiring earlier packages (as the
+        world does), deployments running them, advisories on some."""
+        names = [(eco, f"p{i}") for eco in self.TEXTS for i in range(rng.randint(2, 5))]
+        releases = {name: rng.sample(self.TEXTS[name[0]], rng.randint(2, 4)) for name in names}
+        rules = {}
+        for index, name in enumerate(names):
+            peers = [other for other in names[:index] if other[0] == name[0]]
+            for text in releases[name]:
+                if peers and rng.random() < .6:
+                    required = []
+                    for other in rng.sample(peers, rng.randint(1, min(3, len(peers)))):
+                        ordered = sorted(releases[other], key=lambda t: key(name[0], t))
+                        low, high = rng.choice([None, *ordered]), rng.choice([None, *ordered])
+                        if low is not None and high is not None \
+                                and key(name[0], low) >= key(name[0], high):
+                            low = None
+                        required.append((other[1], (None if low is None else key(name[0], low),
+                                                    None if high is None else key(name[0], high))))
+                    rules[(name, key(name[0], text))] = required
+        deployments = {
+            f"d{number}": (rng.randint(1, 5), rng.sample(range(7), rng.randint(2, 7)),
+                           rng.random() < .1,
+                           {name: rng.choice(releases[name]) for name in names if rng.random() < .8})
+            for number in range(rng.randint(2, 8))}
+        advisories = {}
+        for number in range(rng.randint(1, 8)):
+            name = rng.choice(names)
+            ordered = sorted(releases[name], key=lambda t: key(name[0], t))
+            low, high = rng.choice([None, *ordered]), rng.choice([None, *ordered])
+            if low is not None and high is not None and key(name[0], low) >= key(name[0], high):
+                low = None
+            advisories[f"A{number}"] = (name[0], name[1], [(low, high)], rng.randrange(101),
+                                        rng.choice([None, rng.randrange(8)]))
+        exposures = []
+        for dep, (_, _, _, running) in deployments.items():
+            for adv, (eco, package, ranges, *_rest) in advisories.items():
+                if (eco, package) in running and inside(
+                        key(eco, running[(eco, package)]),
+                        [(None if lo is None else key(eco, lo), None if hi is None else key(eco, hi))
+                         for lo, hi in ranges]):
+                    exposures.append((dep, adv, rng.randrange(12)))
+        view = make_view(deployments, releases, advisories, exposures)
+        view["requires_of"] = lambda package, release: rules.get((package, release), ())
+        return view
+
+    def test_random_fleets_with_requirements_and_shared_slots_get_the_same_plan(self):
+        rng = random.Random(3507)
+        changed_sets = 0
+        for case in range(600):
+            view = self.view(rng)
+            day, slots = rng.randrange(14), rng.randint(0, 7)
+            got = plan_upgrades(day, slots, view)
+            self.assertEqual(got, baseline_ref.plan_upgrades(day, slots, view), (case, day, slots))
+            changed_sets += len({u["deployment_id"] for u in got if got.count(u) and
+                                 sum(v["deployment_id"] == u["deployment_id"] for v in got) > 1})
+        self.assertGreater(changed_sets, 20)       # the cases do include sets of upgrades
+
+    def test_views_without_requirements_get_the_same_plan(self):
+        rng = random.Random(3508)
+        fuzz = FuzzTests()
+        for case in range(300):
+            view = fuzz.view(rng)
+            day, slots = rng.randrange(14), rng.randint(0, 6)
+            self.assertEqual(plan_upgrades(day, slots, view),
+                             baseline_ref.plan_upgrades(day, slots, view), case)
 
 
 class BudgetTests(unittest.TestCase):
