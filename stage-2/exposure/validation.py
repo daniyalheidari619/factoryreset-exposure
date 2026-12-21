@@ -6,13 +6,15 @@ Every parser returns a plain normalized dict or raises `Invalid`. Nothing here r
 import json
 import re
 
-from . import domain
+from . import domain, versions
 
 PACKAGE = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
 IDENT = re.compile(r"[A-Za-z0-9_.:-]{1,64}")
 MAX_KEY_LENGTH = 200
 MAX_SLOTS = 1000
 ROLES = ("feed", "scanner")
+ECOSYSTEMS = versions.ECOSYSTEMS
+PLAIN = "plain"
 
 
 class Invalid(Exception):
@@ -97,17 +99,29 @@ def ident(value, name):
     return value
 
 
-def version(value):
-    """A version text (spec §3), unchanged."""
+def ecosystem_name(value):
+    """An ecosystem name (stage 2)."""
+    if not isinstance(value, str) or value not in ECOSYSTEMS:
+        raise Invalid("ecosystem must be one of " + ", ".join(ECOSYSTEMS))
+    return value
+
+
+def _ecosystem(body):
+    """The ecosystem of a body: `plain` when it names none."""
+    return ecosystem_name(body["ecosystem"]) if "ecosystem" in body else PLAIN
+
+
+def version(ecosystem, value):
+    """A version text of `ecosystem`, unchanged."""
     try:
-        domain.parse_version(value)
-    except ValueError:
+        versions.key(ecosystem, value)
+    except (ValueError, TypeError):
         raise Invalid("not a version") from None
     return value
 
 
-def _optional_version(value):
-    return None if value is None else version(value)
+def _optional_version(ecosystem, value):
+    return None if value is None else version(ecosystem, value)
 
 
 def criticality(value):
@@ -128,30 +142,38 @@ def windows(value):
 
 def parse_release(body):
     """POST /releases."""
-    _fields(body, ("package", "version", "day"))
-    return {"package": package_name(body["package"]), "version": version(body["version"]),
-            "day": _day(body["day"])}
+    _fields(body, ("package", "version", "day"), ("ecosystem",))
+    ecosystem = _ecosystem(body)
+    return {"ecosystem": ecosystem, "package": package_name(body["package"]),
+            "version": version(ecosystem, body["version"]), "day": _day(body["day"])}
 
 
-def _range(one):
+def parse_yank(body):
+    """POST /yanks."""
+    return parse_release(body)
+
+
+def _range(ecosystem, one):
     _fields(one, ("introduced", "fixed"))
-    return {"introduced": _optional_version(one["introduced"]),
-            "fixed": _optional_version(one["fixed"])}
+    return {"introduced": _optional_version(ecosystem, one["introduced"]),
+            "fixed": _optional_version(ecosystem, one["fixed"])}
 
 
 def parse_advisory(body):
     """POST /advisories."""
-    _fields(body, ("advisory_id", "package", "ranges", "severity", "likelihood", "day"))
+    _fields(body, ("advisory_id", "package", "ranges", "severity", "likelihood", "day"),
+            ("ecosystem",))
+    ecosystem = _ecosystem(body)
     ranges = body["ranges"]
     if not isinstance(ranges, list) or not 1 <= len(ranges) <= 10:
         raise Invalid("ranges must hold 1 to 10 ranges")
-    ranges = [_range(one) for one in ranges]
+    ranges = [_range(ecosystem, one) for one in ranges]
     try:
-        domain.parse_ranges(ranges)
+        domain.parse_ranges(ecosystem, ranges)
     except ValueError as error:
         raise Invalid(str(error)) from None
     return {"advisory_id": ident(body["advisory_id"], "advisory_id"),
-            "package": package_name(body["package"]), "ranges": ranges,
+            "ecosystem": ecosystem, "package": package_name(body["package"]), "ranges": ranges,
             "severity": _ranged(body["severity"], "severity", 0, 100),
             "likelihood": _ranged(body["likelihood"], "likelihood", 0, 1000),
             "day": _day(body["day"])}
@@ -171,11 +193,12 @@ def parse_scan(body):
         raise Invalid("packages must be a list")
     packages = {}
     for one in listed:
-        _fields(one, ("package", "version"))
-        name = package_name(one["package"])
+        _fields(one, ("package", "version"), ("ecosystem",))
+        ecosystem = _ecosystem(one)
+        name = (ecosystem, package_name(one["package"]))
         if name in packages:
-            raise Invalid(f"package {name!r} is listed twice")
-        packages[name] = version(one["version"])
+            raise Invalid(f"package {name[1]!r} is listed twice in {ecosystem}")
+        packages[name] = version(ecosystem, one["version"])
     return {"day": _day(body["day"]), "packages": packages}
 
 
@@ -190,6 +213,15 @@ def parse_change(body):
     if "windows" in body:
         parsed["windows"] = windows(body["windows"])
     return parsed
+
+
+def parse_freeze(body):
+    """POST /freezes."""
+    _fields(body, ("deployment_id", "from", "until", "day"))
+    day = _day(body["day"])
+    first = _ranged(body["from"], "from", day, 2 ** 62)
+    return {"deployment_id": ident(body["deployment_id"], "deployment_id"), "from": first,
+            "until": _ranged(body["until"], "until", first, 2 ** 62), "day": day}
 
 
 def parse_token(body):
@@ -246,9 +278,10 @@ def parse_reset(body):
 def parse_exposure_query(query):
     """The query of GET /exposures: `query` maps a name to its list of values.
 
-    Returns (deployment_id or None, limit, (deployment_id, advisory_id) or None).
+    Returns (deployment_id or None, ecosystem or None, limit,
+    (deployment_id, advisory_id) or None).
     """
-    for name in ("deployment_id", "limit", "after"):
+    for name in ("deployment_id", "limit", "after", "ecosystem"):
         if len(query.get(name, ())) > 1:
             raise Invalid(f"{name} is given more than once")
     limit = query.get("limit", ["100"])[0]
@@ -263,4 +296,7 @@ def parse_exposure_query(query):
     dep_id = query.get("deployment_id", [None])[0]
     if dep_id is not None and not IDENT.fullmatch(dep_id):
         raise Invalid("deployment_id is not an id")
-    return dep_id, int(limit), after
+    ecosystem = query.get("ecosystem", [None])[0]
+    if ecosystem is not None:
+        ecosystem_name(ecosystem)
+    return dep_id, ecosystem, int(limit), after

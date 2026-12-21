@@ -14,7 +14,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 from . import planner, transfer, validation
 from .journal import Journal
-from .store import Store, vtext, vtuple
+from .store import Store, vkey
 
 Route = namedtuple("Route", "method pattern name roles target parse")
 
@@ -25,6 +25,8 @@ ROUTES = [Route(m, re.compile(p), n, r, t, f) for m, p, n, r, t, f in [
     ("POST", "/_test/import", "import_state", None, None, None),
     ("POST", "/tokens", "token", {"ops"}, None, validation.parse_token),
     ("POST", "/releases", "release", {"feed"}, None, validation.parse_release),
+    ("POST", "/yanks", "yank", {"feed"}, None, validation.parse_yank),
+    ("POST", "/freezes", "freeze", {"team", "ops"}, None, validation.parse_freeze),
     ("POST", "/advisories", "advisory", {"feed"}, None, validation.parse_advisory),
     ("GET", "/advisories/([^/]+)", "get_advisory", {"ops"}, "advisory", None),
     ("POST", "/advisories/([^/]+)/exploited", "exploited", {"feed"}, "advisory",
@@ -171,12 +173,12 @@ class Service:
         caller = self._authenticate(route, headers)
         query = parse_qs(url.query, keep_blank_values=True)
         team_id = caller[5:] if caller.startswith("team:") else None
-        dep_id, limit, after = validation.parse_exposure_query(query)
+        dep_id, ecosystem, limit, after = validation.parse_exposure_query(query)
         if dep_id is not None:
             found = self.store.deployments.get(dep_id)
             if found is None or (team_id is not None and found["team_id"] != team_id):
                 raise Refused(404, "not_found", "no such deployment")
-        listed, more = self.store.exposure_page(team_id, dep_id, after, limit)
+        listed, more = self.store.exposure_page(team_id, dep_id, ecosystem, after, limit)
         return 200, {"exposures": listed, "has_more": more}
 
     def _get_summary(self, route, _args, _url, headers, _raw):
@@ -210,16 +212,34 @@ class Service:
         self.store.apply(entry)
         return status, response
 
-    _token = _release = _advisory = _exploited = _scan = _change = _plan = _change_request
+    _token = _release = _yank = _freeze = _advisory = _exploited = _scan = _change = _plan = \
+        _change_request
 
     @staticmethod
     def _refuse(status, code, message):
         return (*_error(status, code, message), None)
 
     def _do_release(self, _caller, _target, body):
-        if self.store.released(body["package"], vtuple(body["version"])):
+        key = vkey(body["ecosystem"], body["version"])
+        if self.store.release_text(body["ecosystem"], body["package"], key) is not None:
             return self._refuse(409, "already_released", "that version is already released")
         return 201, {"release": dict(body)}, {"op": "release", **body}
+
+    def _do_yank(self, _caller, _target, body):
+        key = vkey(body["ecosystem"], body["version"])
+        released = self.store.release_text(body["ecosystem"], body["package"], key)
+        if released is None:
+            return self._refuse(409, "unknown_release", "that version has not been released")
+        if self.store.is_yanked(body["ecosystem"], body["package"], key):
+            return self._refuse(409, "already_yanked", "that release is already yanked")
+        yanked = {**body, "version": released}
+        return 200, {"yank": yanked}, {"op": "yank", **yanked}
+
+    def _do_freeze(self, caller, _target, body):
+        record = self.store.deployments.get(body["deployment_id"])
+        if record is None or (caller.startswith("team:") and record["team_id"] != caller[5:]):
+            return self._refuse(404, "not_found", "no such deployment")
+        return 201, {"freeze": dict(body)}, {"op": "freeze", **body}
 
     def _do_advisory(self, _caller, _target, body):
         if body["advisory_id"] in self.store.advisories:
@@ -237,16 +257,20 @@ class Service:
                 {"op": "exploited", "advisory_id": advisory["advisory_id"], "day": body["day"]})
 
     def _do_scan(self, _caller, deployment, body):
-        for package, version in body["packages"].items():
-            if not self.store.released(package, vtuple(version)):
+        running = {}
+        for (ecosystem, package), text in body["packages"].items():
+            key = vkey(ecosystem, text)
+            if self.store.release_text(ecosystem, package, key) is None:
                 return self._refuse(409, "unknown_release",
-                                    f"{package} {version} has not been released")
+                                    f"{ecosystem} {package} {text} has not been released")
+            running[(ecosystem, package)] = (key, text)
         scanned = self.store.deployment_doc(
-            deployment["deployment_id"], last_scan_day=body["day"],
-            packages={p: vtuple(v) for p, v in body["packages"].items()})
+            deployment["deployment_id"], last_scan_day=body["day"], packages=running)
+        packages = [{"ecosystem": e, "package": p, "version": text}
+                    for (e, p), text in body["packages"].items()]
         return (200, {"deployment": scanned},
                 {"op": "scan", "deployment_id": deployment["deployment_id"],
-                 "packages": body["packages"], "day": body["day"]})
+                 "packages": packages, "day": body["day"]})
 
     def _do_change(self, _caller, deployment, body):
         new = {k: v for k, v in body.items() if k != "day"}
@@ -266,9 +290,10 @@ class Service:
     def _do_plan(self, _caller, _target, body):
         if body["day"] in self.store.plans:
             return self._refuse(409, "already_planned", "that day already has a plan")
-        upgrades = planner.plan_upgrades(body["day"], body["slots"], self.store.planner_view())
+        upgrades = planner.plan_upgrades(
+            body["day"], body["slots"], self.store.planner_view(body["day"]))
         plan = {"day": body["day"], "slots": body["slots"],
-                "upgrades": [{"deployment_id": u["deployment_id"], "package": u["package"],
-                              "version": u["version"] if isinstance(u["version"], str)
-                              else vtext(u["version"])} for u in upgrades]}
+                "upgrades": [{"deployment_id": u["deployment_id"], "ecosystem": u["ecosystem"],
+                              "package": u["package"], "version": u["version"]}
+                             for u in upgrades]}
         return 201, {"plan": plan}, {"op": "plan", "plan": plan, "day": body["day"]}

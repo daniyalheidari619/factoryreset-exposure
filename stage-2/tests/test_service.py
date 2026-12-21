@@ -8,9 +8,11 @@ import tempfile
 import threading
 import unittest
 import uuid
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
+from exposure import api  # noqa: E402
 from exposure.api import Service  # noqa: E402
 from exposure.server import make_server  # noqa: E402
 
@@ -258,7 +260,7 @@ class FlowTests(Base):
         self.code(self.node.post("/advisories", FEED, A1), 409, "already_exists")
         got = self.ok(self.node.call("GET", "/advisories/A1", OPS), 200)["advisory"]
         self.assertEqual(got, {**{k: v for k, v in A1.items() if k != "day"},
-                               "published_day": 0, "exploited_day": None})
+                               "ecosystem": "plain", "published_day": 0, "exploited_day": None})
         got = self.ok(self.node.post("/advisories/A1/exploited", FEED, {"day": 9}), 200)["advisory"]
         self.assertEqual(got["exploited_day"], 9)
         self.code(self.node.post("/advisories/A1/exploited", FEED, {"day": 9}), 409, "already_exploited")
@@ -266,7 +268,8 @@ class FlowTests(Base):
 
     def test_release_duplicate_and_unknown_release(self):
         body = {"package": "libz", "version": "1.0.0", "day": 0}
-        self.assertEqual(self.ok(self.node.post("/releases", FEED, body), 201), {"release": body})
+        self.assertEqual(self.ok(self.node.post("/releases", FEED, body), 201),
+                         {"release": {"ecosystem": "plain", **body}})
         self.code(self.node.post("/releases", FEED, body), 409, "already_released")
         self.code(self.node.post("/deployments/d1/scans", SCANNER,
                                  {"day": 0, "packages": [{"package": "libz", "version": "1.1.0"}]}),
@@ -279,8 +282,9 @@ class FlowTests(Base):
         self.libz()
         got = self.ok(self.node.call("GET", "/exposures", OPS), 200)
         self.assertEqual(got, {"has_more": False, "exposures": [
-            {"deployment_id": "d1", "advisory_id": "A1", "package": "libz", "version": "1.0.0",
-             "opened_day": 0, "fix_by": 30, "exploited": False, "overdue": False}]})
+            {"deployment_id": "d1", "advisory_id": "A1", "ecosystem": "plain", "package": "libz",
+             "version": "1.0.0", "opened_day": 0, "fix_by": 30, "exploited": False,
+             "overdue": False}]})
         self.ok(self.node.post("/deployments/d1/scans", SCANNER,
                                {"day": 2, "packages": [{"package": "libz", "version": "1.1.0"}]}), 200)
         got = self.ok(self.node.call("GET", "/exposures", OPS), 200)["exposures"][0]
@@ -338,16 +342,27 @@ class FlowTests(Base):
 
     def test_plan(self):
         self.libz()
-        got = self.ok(self.node.post("/plans", OPS, {"day": 0, "slots": 5}), 201)
-        self.assertEqual(got, {"plan": {"day": 0, "slots": 5, "upgrades": [
-            {"deployment_id": "d1", "package": "libz", "version": "1.2.0"}]}})
-        self.code(self.node.post("/plans", OPS, {"day": 0, "slots": 1}), 409, "already_planned")
-        before = self.ok(self.node.call("GET", "/deployments/d1", OPS), 200)
-        self.assertEqual(before["deployment"]["packages"], [{"package": "libz", "version": "1.0.0"}])
-        self.assertEqual(len(self.ok(self.node.call("GET", "/exposures", OPS), 200)["exposures"]), 1)
-        for body in ({"day": 1, "slots": -1}, {"day": 1, "slots": 1001}, {"day": 1}, {"slots": 1}):
-            self.code(self.node.post("/plans", OPS, body), 422, "validation_failed")
-        self.assertEqual(self.ok(self.node.post("/plans", OPS, {"day": 1, "slots": 0}), 201)["plan"]["upgrades"], [])
+        seen = []
+
+        def planner(day, slots, view):
+            seen.append((day, slots, view))
+            return [{"deployment_id": "d1", "ecosystem": "plain", "package": "libz",
+                     "version": "1.2.0"}]
+
+        with mock.patch.object(api.planner, "plan_upgrades", planner):
+            got = self.ok(self.node.post("/plans", OPS, {"day": 0, "slots": 5}), 201)
+            self.assertEqual(got, {"plan": {"day": 0, "slots": 5, "upgrades": [
+                {"deployment_id": "d1", "ecosystem": "plain", "package": "libz",
+                 "version": "1.2.0"}]}})
+            self.code(self.node.post("/plans", OPS, {"day": 0, "slots": 1}), 409, "already_planned")
+            before = self.ok(self.node.call("GET", "/deployments/d1", OPS), 200)
+            self.assertEqual(before["deployment"]["packages"],
+                             [{"ecosystem": "plain", "package": "libz", "version": "1.0.0"}])
+            self.assertEqual(len(self.ok(self.node.call("GET", "/exposures", OPS), 200)["exposures"]), 1)
+            for body in ({"day": 1, "slots": -1}, {"day": 1, "slots": 1001}, {"day": 1}, {"slots": 1}):
+                self.code(self.node.post("/plans", OPS, body), 422, "validation_failed")
+            self.ok(self.node.post("/plans", OPS, {"day": 1, "slots": 0}), 201)
+        self.assertEqual([(d, n) for d, n, _ in seen], [(0, 5), (1, 0)])
 
 
 class ExposureListTests(Base):
