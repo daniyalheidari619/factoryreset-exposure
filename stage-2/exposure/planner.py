@@ -1,4 +1,10 @@
-"""Stage 2 planner, hypothesis H2s2: a greedy over slots, not over exposures.
+"""Stage 2 planner, hypothesis H4s2: the H2s2 slot greedy with a deadline-crossing boost.
+
+An exposure that is not overdue today but will be before its deployment's next window day
+(its fix-by day falls before that day) counts DEADLINE_BOOST times in a candidate's value;
+every other exposure counts its weight. Nothing else differs from H2s2, below.
+
+H2s2: a greedy over slots, not over exposures.
 
 A slot is the unit of cost. For a wren, heron or crane package, every release V is one slot
 candidate: it upgrades every deployment that runs the package, is in a window, is not frozen
@@ -18,6 +24,7 @@ from collections.abc import Mapping
 from .domain import weight
 
 PLAIN = "plain"
+DEADLINE_BOOST = 2    # a closure that beats the deadline counts this many times
 
 
 def _field(value, name):
@@ -25,6 +32,11 @@ def _field(value, name):
     if isinstance(value, Mapping):
         return value[name]
     return getattr(value, name)
+
+
+def _next_window(day, windows):
+    """Days from `day` to the deployment's next window day after it (1 to 7); freezes ignored."""
+    return next((ahead for ahead in range(1, 8) if (day + ahead) % 7 in windows), 7)
 
 
 def _merge_ranges(ranges):
@@ -166,7 +178,7 @@ def plan_upgrades(day, slots, view):
     weekday = day % 7
 
     pairs = {}        # (ecosystem, package) -> {deployment id -> [(weight, spans)]}
-    keys_cache, spans_cache = {}, {}
+    keys_cache, spans_cache, next_window = {}, {}, {}
     for exposure in exposures:
         deployment = deployments.get(exposure["deployment_id"])
         advisory = advisories.get(exposure["advisory_id"])
@@ -183,9 +195,14 @@ def plan_upgrades(day, slots, view):
         if spans is None:
             spans = spans_cache[exposure["advisory_id"]] = _spans(
                 keys, _merge_ranges(advisory["ranges"]))
-        pairs.setdefault(name, {}).setdefault(exposure["deployment_id"], []).append((
-            weight(deployment["criticality"], advisory["severity"], advisory["exploited_day"],
-                   exposure["fix_by"], day), spans))
+        ahead = next_window.get(exposure["deployment_id"])
+        if ahead is None:
+            ahead = next_window[exposure["deployment_id"]] = _next_window(day, deployment["windows"])
+        value = weight(deployment["criticality"], advisory["severity"], advisory["exploited_day"],
+                       exposure["fix_by"], day)
+        if day <= exposure["fix_by"] < day + ahead:
+            value *= DEADLINE_BOOST       # not overdue yet, but it will be before the next window
+        pairs.setdefault(name, {}).setdefault(exposure["deployment_id"], []).append((value, spans))
 
     plain, shared = [], {}
     for name, members in pairs.items():
