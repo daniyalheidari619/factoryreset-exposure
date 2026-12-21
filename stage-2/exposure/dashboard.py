@@ -173,6 +173,11 @@ _PAGE = """<!doctype html>
 
       function showError(message) {
         fleet.hidden = true;
+        tbody.replaceChildren();
+        emptyMessage.hidden = true;
+        document.querySelectorAll('[data-testid^="summary-"]').forEach((element) => {
+          element.textContent = "";
+        });
         errorBox.textContent = message;
         errorBox.hidden = false;
         opened = false;
