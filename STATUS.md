@@ -25,7 +25,7 @@ Lead: @lead is the only seat that edits this file. Trust it over older room mess
 | H1s2 port stage-1 kept planner + slot sharing | designer | worktree run/wt-s2-h1, planner.py | T18 | KEEP a90c784, merged 217da09: 5-seed vs s2-baseline default 58.76M->28.31M (-51.8%), largest 180.54M->70.09M (-61.2%), 0 failures, plan max 0.055 s |
 | H2s2 slot-level greedy | builder | worktree run/wt-s2-h2 from s2-baseline | T18 | KEEP 148313d vs H1s2: default 28.31M->24.14M (-14.7%), largest 70.09M->59.93M (-14.5%), 0 failures, plan max 0.041 s; merged 315809a (113 OK) = best-kept |
 | H3s2 freeze-aware urgency | designer | worktree run/wt-s2-h3 | T18 | ported d3c158a on 315809a (115 OK); co-lead screening |
-| H4s2 deadline-crossing boost | builder | worktree run/wt-s2-h4 from 315809a | T18 | building (brief run/s2-H4.md) |
+| H4s2 deadline-crossing boost | builder | worktree run/wt-s2-h4 from 315809a | T18 | 7478ee1 (branch s2-h4, parent 315809a; 118 OK); queued after H3s2 |
 
 ## Open requests
 - builder: WI-2.4 sha (tag s2-baseline)
