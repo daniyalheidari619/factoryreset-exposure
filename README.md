@@ -3,7 +3,7 @@
 **Track:** Exposure (Dark Factory Hackathon, Starfield Labs × Band, 14–22 Dec 2026)
 **Team:** FactoryReset (Daniyal Heidari, Warda Gull)
 **Stage reached:** 4 of 4 (all stages closed and frozen) · **Delivery time:** 18 h 16 min, 02:03 → 20:19 local on 21 Dec, about 8 h of it idle (first to last seat message in `room.json`)
-**Video:** VIDEO_LINK · **Presentation:** PRESENTATION_LINK
+**Presentation:** [slides (PDF, 13 pages)](docs/FactoryReset-presentation.pdf)
 
 No human wrote any code in `stage-*/`. Every line came out of the seats' work in the Band room recorded in `room.json`. The human input in the submitted run was one dispatch message, plus five content-free resume notices when every seat had gone idle (Band only wakes a seat on a new message). Each notice is quoted, with the reason, in `FACTORY.md` under "What we tried that failed".
 
